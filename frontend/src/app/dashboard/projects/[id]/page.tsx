@@ -27,6 +27,7 @@ import { Button } from "@/components/ui/Button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { fetchApi } from "@/lib/api";
+import { KnowledgeCollectionSection } from "@/components/knowledge/KnowledgeCollectionSection";
 
 interface ProjectDetail {
   id: string;
@@ -110,7 +111,8 @@ export default function ProjectDetailPage() {
     try {
       const data = await fetchApi<ProjectDetail>(`/api/projects/${projectId}/`);
       setProject(data);
-      setSelectedStageTab(data.workflow_stage);
+      // If no tab selected yet, select current workflow stage (or default to Knowledge Collection if in or past it)
+      setSelectedStageTab((prev) => prev || data.workflow_stage);
     } catch (err: any) {
       setError(err?.detail || "Failed to load project details.");
     } finally {
@@ -167,7 +169,8 @@ export default function ProjectDetailPage() {
   }
 
   const currentStageIndex = STAGES.findIndex((s) => s.key === project.workflow_stage);
-  const activeStageObj = STAGES.find((s) => s.key === (selectedStageTab || project.workflow_stage)) || STAGES[0];
+  const activeTabKey = selectedStageTab || project.workflow_stage;
+  const activeStageObj = STAGES.find((s) => s.key === activeTabKey) || STAGES[0];
   const activeStageIndex = STAGES.findIndex((s) => s.key === activeStageObj.key);
 
   return (
@@ -258,7 +261,7 @@ export default function ProjectDetailPage() {
               const isPast = idx < currentStageIndex;
               const isCurrent = idx === currentStageIndex;
               const isFuture = idx > currentStageIndex;
-              const isSelected = selectedStageTab === stg.key;
+              const isSelected = activeTabKey === stg.key;
 
               return (
                 <button
@@ -309,88 +312,107 @@ export default function ProjectDetailPage() {
         </div>
       </div>
 
-      {/* Stage Content Area (Empty/Placeholder State per Stage) */}
+      {/* Stage Content Area */}
       <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Badge
-              variant={
-                activeStageIndex < currentStageIndex
-                  ? "success"
-                  : activeStageIndex === currentStageIndex
-                  ? "primary"
-                  : "default"
-              }
-              size="sm"
-            >
-              Stage {activeStageObj.step}: {activeStageObj.label}
-            </Badge>
-            <span className="text-xs text-slate-400 font-mono">
-              {activeStageIndex === currentStageIndex
-                ? "Current In-Progress Stage"
-                : activeStageIndex < currentStageIndex
-                ? "Completed Stage"
-                : "Upcoming Stage"}
-            </span>
-          </div>
-
-          <span className="text-xs font-mono text-slate-500">Phase 1 Workflow Hook</span>
-        </div>
-
-        <Card accentBorder="blue" className="p-8 bg-navy-900/60">
-          <div className="flex flex-col items-center justify-center text-center py-6 space-y-4 max-w-md mx-auto">
-            <div
-              className={`p-4 rounded-2xl border ${
-                activeStageIndex === currentStageIndex
-                  ? "bg-electric-600/20 text-electric-400 border-electric-500/30 shadow-glow-sm"
-                  : activeStageIndex < currentStageIndex
-                  ? "bg-emerald-950/40 text-emerald-400 border-emerald-800/40"
-                  : "bg-navy-950 text-slate-600 border-slate-800"
-              }`}
-            >
-              {activeStageObj.icon}
-            </div>
-
-            <div className="space-y-1">
-              <h3 className="text-lg font-bold text-white">
-                {activeStageObj.label}
-              </h3>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                {activeStageObj.description}
-              </p>
-            </div>
-
-            {/* Stage Status Box */}
-            <div className="w-full p-4 rounded-xl bg-navy-950/80 border border-slate-800 text-xs font-mono space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500">Pipeline Module</span>
-                <span className="text-slate-300 font-semibold">{activeStageObj.key}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500">Execution Status</span>
-                <span
-                  className={`font-semibold ${
-                    activeStageIndex === currentStageIndex
-                      ? "text-electric-400"
-                      : activeStageIndex < currentStageIndex
-                      ? "text-emerald-400"
-                      : "text-slate-500"
-                  }`}
+        {/* Render Knowledge Collection Component if active tab is KNOWLEDGE_COLLECTION */}
+        {activeTabKey === "KNOWLEDGE_COLLECTION" ? (
+          <KnowledgeCollectionSection
+            projectId={project.id}
+            projectStage={project.workflow_stage}
+            onProjectUpdated={fetchProject}
+          />
+        ) : (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Badge
+                  variant={
+                    activeStageIndex < currentStageIndex
+                      ? "success"
+                      : activeStageIndex === currentStageIndex
+                      ? "primary"
+                      : "default"
+                  }
+                  size="sm"
                 >
+                  Stage {activeStageObj.step}: {activeStageObj.label}
+                </Badge>
+                <span className="text-xs text-slate-400 font-mono">
                   {activeStageIndex === currentStageIndex
-                    ? "In Progress (Awaiting Data Ingestion)"
+                    ? "Current In-Progress Stage"
                     : activeStageIndex < currentStageIndex
-                    ? "Phase Completed"
-                    : "Not started yet"}
+                    ? "Completed Stage"
+                    : "Upcoming Stage"}
                 </span>
               </div>
+
+              <span className="text-xs font-mono text-slate-500">Phase Engine Hook</span>
             </div>
 
-            <p className="text-xs text-slate-500 italic">
-              Detailed interactive controls and AI models for this stage will be populated in subsequent phases.
-            </p>
+            <Card accentBorder="blue" className="p-8 bg-navy-900/60">
+              <div className="flex flex-col items-center justify-center text-center py-6 space-y-4 max-w-md mx-auto">
+                <div
+                  className={`p-4 rounded-2xl border ${
+                    activeStageIndex === currentStageIndex
+                      ? "bg-electric-600/20 text-electric-400 border-electric-500/30 shadow-glow-sm"
+                      : activeStageIndex < currentStageIndex
+                      ? "bg-emerald-950/40 text-emerald-400 border-emerald-800/40"
+                      : "bg-navy-950 text-slate-600 border-slate-800"
+                  }`}
+                >
+                  {activeStageObj.icon}
+                </div>
+
+                <div className="space-y-1">
+                  <h3 className="text-lg font-bold text-white">
+                    {activeStageObj.label}
+                  </h3>
+                  <p className="text-xs text-slate-400 leading-relaxed">
+                    {activeStageObj.description}
+                  </p>
+                </div>
+
+                {/* Stage Status Box */}
+                <div className="w-full p-4 rounded-xl bg-navy-950/80 border border-slate-800 text-xs font-mono space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-500">Pipeline Module</span>
+                    <span className="text-slate-300 font-semibold">{activeStageObj.key}</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-500">Execution Status</span>
+                    <span
+                      className={`font-semibold ${
+                        activeStageIndex === currentStageIndex
+                          ? "text-electric-400"
+                          : activeStageIndex < currentStageIndex
+                          ? "text-emerald-400"
+                          : "text-slate-500"
+                      }`}
+                    >
+                      {activeStageIndex === currentStageIndex
+                        ? "Active Workflow Stage"
+                        : activeStageIndex < currentStageIndex
+                        ? "Phase Completed"
+                        : "Upcoming Stage"}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Quick Action to switch to Knowledge Collection */}
+                <div className="pt-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setSelectedStageTab("KNOWLEDGE_COLLECTION")}
+                    leftIcon={<BookOpen className="w-4 h-4 text-electric-400" />}
+                  >
+                    View Ingested Knowledge Base
+                  </Button>
+                </div>
+              </div>
+            </Card>
           </div>
-        </Card>
+        )}
       </div>
     </div>
   );
