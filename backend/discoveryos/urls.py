@@ -47,6 +47,7 @@ class ApiRootView(APIView):
                     "projects": "/api/projects/",
                     "knowledge": "/api/knowledge/",
                     "gaps": "/api/gaps/",
+                    "hypotheses": "/api/hypotheses/",
                 },
                 "status": "online",
                 "timestamp": timezone.now().isoformat(),
@@ -63,5 +64,6 @@ urlpatterns = [
     path('api/projects/', include('projects.urls', namespace='projects')),
     path('api/knowledge/', include('knowledge.urls', namespace='knowledge')),
     path('api/gaps/', include('gaps.urls', namespace='gaps')),
+    path('api/hypotheses/', include('hypotheses.urls', namespace='hypotheses')),
 ]
 

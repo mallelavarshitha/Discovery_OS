@@ -175,6 +175,94 @@ class ProjectViewSet(viewsets.ModelViewSet):
         serializer = ResearchGapSerializer(gaps_qs, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
+    @action(detail=True, methods=['post'], url_path='generate-hypotheses')
+    def generate_hypotheses(self, request, pk=None):
+        """
+        Kick off AI hypothesis generation chained off identified ResearchGaps.
+        Optionally accepts gap_ids: [...] to generate for specific gaps.
+        """
+        project = self.get_object()
+        gap_ids = request.data.get('gap_ids')
+
+        project.metadata['hypothesis_generation'] = {
+            'status': 'RUNNING',
+            'started_at': timezone.now().isoformat(),
+        }
+        project.save(update_fields=['metadata'])
+
+        from hypotheses.tasks import dispatch_hypothesis_generation
+        dispatch_info = dispatch_hypothesis_generation(str(project.id), gap_ids)
+
+        return Response(
+            {
+                'status': 'RUNNING',
+                'message': 'Hypothesis generation initiated.',
+                'dispatch': dispatch_info,
+            },
+            status=status.HTTP_202_ACCEPTED,
+        )
+
+    @action(detail=True, methods=['get'], url_path='hypotheses-status')
+    def hypotheses_status(self, request, pk=None):
+        """
+        Poll current hypothesis generation task status.
+        """
+        project = self.get_object()
+        from hypotheses.models import Hypothesis
+
+        hypo_meta = project.metadata.get('hypothesis_generation', {})
+        hypo_count = Hypothesis.objects.filter(project=project).count()
+        selected_count = Hypothesis.objects.filter(project=project, is_selected=True).count()
+
+        return Response(
+            {
+                'status': hypo_meta.get('status', 'PENDING'),
+                'workflow_stage': project.workflow_stage,
+                'workflow_stage_display': project.get_workflow_stage_display(),
+                'hypotheses_count': hypo_count,
+                'selected_count': selected_count,
+                'started_at': hypo_meta.get('started_at'),
+                'completed_at': hypo_meta.get('completed_at'),
+            },
+            status=status.HTTP_200_OK,
+        )
+
+    @action(detail=True, methods=['get'], url_path='hypotheses')
+    def project_hypotheses(self, request, pk=None):
+        """
+        Retrieve all hypotheses generated for this project with nested gap metadata.
+        """
+        project = self.get_object()
+        from hypotheses.models import Hypothesis
+        from hypotheses.serializers import HypothesisSerializer
+
+        hypo_qs = Hypothesis.objects.filter(project=project).select_related('gap')
+        serializer = HypothesisSerializer(hypo_qs, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    @action(detail=True, methods=['post'], url_path='toggle-hypothesis')
+    def toggle_hypothesis(self, request, pk=None):
+        """
+        Toggle is_selected flag on a specific hypothesis for carrying into Experiment Design.
+        """
+        project = self.get_object()
+        hypothesis_id = request.data.get('hypothesis_id')
+        if not hypothesis_id:
+            return Response({'error': 'hypothesis_id is required.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        from hypotheses.models import Hypothesis
+        try:
+            hypothesis = Hypothesis.objects.get(id=hypothesis_id, project=project)
+            hypothesis.is_selected = not hypothesis.is_selected
+            hypothesis.save(update_fields=['is_selected', 'updated_at'])
+            return Response({
+                'id': str(hypothesis.id),
+                'is_selected': hypothesis.is_selected,
+                'message': f"Hypothesis selection {'enabled' if hypothesis.is_selected else 'disabled'}."
+            }, status=status.HTTP_200_OK)
+        except Hypothesis.DoesNotExist:
+            return Response({'error': 'Hypothesis not found.'}, status=status.HTTP_404_NOT_FOUND)
+
     @action(detail=True, methods=['post'], url_path='advance-stage')
     def advance_stage(self, request, pk=None):
         """

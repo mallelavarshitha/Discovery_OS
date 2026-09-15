@@ -29,6 +29,7 @@ import { Badge } from "@/components/ui/Badge";
 import { fetchApi } from "@/lib/api";
 import { KnowledgeCollectionSection } from "@/components/knowledge/KnowledgeCollectionSection";
 import { GapAnalysisSection } from "@/components/gaps/GapAnalysisSection";
+import { HypothesisGenerationSection } from "@/components/hypotheses/HypothesisGenerationSection";
 
 interface ProjectDetail {
   id: string;
@@ -326,6 +327,13 @@ export default function ProjectDetailPage() {
             projectId={project.id}
             projectStage={project.workflow_stage}
             onProjectUpdated={fetchProject}
+          />
+        ) : activeTabKey === "HYPOTHESIS_GENERATION" ? (
+          <HypothesisGenerationSection
+            projectId={project.id}
+            projectStage={project.workflow_stage}
+            onProjectUpdated={fetchProject}
+            onNavigateToExperiments={() => setSelectedStageTab("EXPERIMENT_DESIGN")}
           />
         ) : (
           <div className="space-y-4">
