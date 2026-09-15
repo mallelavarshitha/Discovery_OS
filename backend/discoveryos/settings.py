@@ -54,6 +54,7 @@ INSTALLED_APPS = [
     'gaps.apps.GapsConfig',
     'hypotheses.apps.HypothesesConfig',
     'experiments.apps.ExperimentsConfig',
+    'patents.apps.PatentsConfig',
 ]
 
 MIDDLEWARE = [

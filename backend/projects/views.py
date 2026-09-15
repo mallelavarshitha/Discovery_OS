@@ -292,6 +292,40 @@ class ProjectViewSet(viewsets.ModelViewSet):
         serializer = ExperimentDesignSerializer(exp_qs, many=True)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
+    @action(detail=True, methods=['get'], url_path='patent-checks')
+    def project_patent_checks(self, request, pk=None):
+        """
+        Retrieve all patent intelligence checks performed for this project.
+        """
+        project = self.get_object()
+        from patents.models import PatentCheck
+        from patents.serializers import PatentCheckSerializer
+
+        checks = PatentCheck.objects.filter(project=project).select_related(
+            'hypothesis', 'patent_item', 'project'
+        )
+        serializer = PatentCheckSerializer(checks, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    @action(detail=True, methods=['post'], url_path='check-all-patents')
+    def check_all_patents(self, request, pk=None):
+        """
+        Run automated patent intelligence checks across all selected hypotheses in this project.
+        Advances project workflow stage to COMPLETED.
+        """
+        project = self.get_object()
+        from patents.services import check_all_patents_for_project
+        from patents.models import PatentCheck
+        from patents.serializers import PatentCheckSerializer
+
+        results = check_all_patents_for_project(str(project.id))
+        checks = PatentCheck.objects.filter(project=project).select_related(
+            'hypothesis', 'patent_item', 'project'
+        )
+        serializer = PatentCheckSerializer(checks, many=True)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+
     @action(detail=True, methods=['post'], url_path='advance-stage')
     def advance_stage(self, request, pk=None):
         """

@@ -31,6 +31,7 @@ import { KnowledgeCollectionSection } from "@/components/knowledge/KnowledgeColl
 import { GapAnalysisSection } from "@/components/gaps/GapAnalysisSection";
 import { HypothesisGenerationSection } from "@/components/hypotheses/HypothesisGenerationSection";
 import { ExperimentDesignSection } from "@/components/experiments/ExperimentDesignSection";
+import { PatentCheckSection } from "@/components/patents/PatentCheckSection";
 
 interface ProjectDetail {
   id: string;
@@ -343,6 +344,12 @@ export default function ProjectDetailPage() {
             projectStage={project.workflow_stage}
             onProjectUpdated={fetchProject}
             onNavigateToPatentCheck={() => setSelectedStageTab("PATENT_CHECK")}
+          />
+        ) : activeTabKey === "PATENT_CHECK" ? (
+          <PatentCheckSection
+            projectId={project.id}
+            projectStage={project.workflow_stage}
+            onProjectUpdated={fetchProject}
           />
         ) : (
           <div className="space-y-4">

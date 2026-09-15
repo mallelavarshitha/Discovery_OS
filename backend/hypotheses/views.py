@@ -41,3 +41,20 @@ class HypothesisViewSet(viewsets.ModelViewSet):
         design_obj = ExperimentDesign.objects.get(id=res['id'])
         serializer = ExperimentDesignSerializer(design_obj)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+    @action(detail=True, methods=['post'], url_path='check-patents')
+    def check_patents(self, request, pk=None):
+        """
+        Evaluate research novelty and flag similar prior-art patents for this hypothesis.
+        Advances project workflow stage to COMPLETED.
+        """
+        hypothesis = self.get_object()
+        from patents.services import check_patents_for_hypothesis
+        from patents.models import PatentCheck
+        from patents.serializers import PatentCheckSerializer
+
+        res = check_patents_for_hypothesis(str(hypothesis.id))
+        check_objs = PatentCheck.objects.filter(hypothesis=hypothesis).select_related('patent_item', 'project', 'hypothesis')
+        serializer = PatentCheckSerializer(check_objs, many=True)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
