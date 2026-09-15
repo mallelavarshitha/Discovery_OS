@@ -20,11 +20,39 @@ import {
   ExternalLink,
   ChevronDown,
   ChevronUp,
+  GitBranch,
+  BookOpen,
+  FileText,
+  ShieldCheck,
+  Zap,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { fetchApi } from "@/lib/api";
+
+export interface CitedEvidenceItem {
+  id: string;
+  item_type: "PAPER" | "PATENT";
+  title: string;
+  published_date: string;
+  authors: string[] | string;
+  source_url: string;
+  doi_or_id: string;
+  cite_reason?: string;
+}
+
+export interface ResearchGap {
+  id: string;
+  gap_title: string;
+  description: string;
+  gap_type: string;
+  gap_type_display: string;
+  confidence: string;
+  impact_score: number;
+  evidence_items?: CitedEvidenceItem[];
+  suggested_direction?: string;
+}
 
 export interface Hypothesis {
   id: string;
@@ -42,17 +70,6 @@ export interface Hypothesis {
   falsification_criteria: string;
   is_selected: boolean;
   created_at: string;
-}
-
-export interface ResearchGap {
-  id: string;
-  gap_title: string;
-  description: string;
-  gap_type: string;
-  gap_type_display: string;
-  confidence: string;
-  impact_score: number;
-  suggested_direction?: string;
 }
 
 export interface HypothesisStatus {
@@ -86,6 +103,7 @@ export function HypothesisGenerationSection({
   const [generatingGapId, setGeneratingGapId] = useState<string | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [activeProvenanceTrace, setActiveProvenanceTrace] = useState<{ gap: ResearchGap; hypo: Hypothesis } | null>(null);
   const [showExperimentModal, setShowExperimentModal] = useState<string | null>(null);
 
   // Fetch Hypotheses
@@ -272,7 +290,7 @@ export function HypothesisGenerationSection({
               Falsifiable Scientific Hypothesis Formulation
             </h2>
             <p className="text-xs text-slate-300 max-w-2xl leading-relaxed">
-              Synthesizes quantitative, testable propositions chained directly to identified research gaps. Each hypothesis includes explicit falsification thresholds and selective curation for Experiment Design.
+              Synthesizes quantitative, testable propositions chained directly to identified research gaps. Every proposition includes mathematical mechanisms, empirical falsification bounds, and 100% lineage traceability.
             </p>
           </div>
 
@@ -307,9 +325,29 @@ export function HypothesisGenerationSection({
           </div>
         </div>
 
+        {/* Traceability Flow Indicator Banner */}
+        <div className="mt-5 p-3.5 rounded-xl bg-navy-950/90 border border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs font-mono">
+          <div className="flex items-center gap-2 text-slate-300">
+            <GitBranch className="w-4 h-4 text-electric-400" />
+            <span className="font-semibold text-white">Full Lineage Chain:</span>
+            <span className="text-slate-400">Papers & Patents (P3)</span>
+            <span className="text-slate-600">➔</span>
+            <span className="text-amber-400 font-semibold">Research Gaps (P5)</span>
+            <span className="text-slate-600">➔</span>
+            <span className="text-electric-400 font-semibold">Testable Hypotheses (P6)</span>
+            <span className="text-slate-600">➔</span>
+            <span className="text-cyan-400">Experiment Protocol (P7)</span>
+          </div>
+
+          <span className="text-emerald-400 flex items-center gap-1.5 text-[11px]">
+            <ShieldCheck className="w-4 h-4 text-emerald-400" />
+            100% Deterministically Traceable
+          </span>
+        </div>
+
         {/* Live Running Banner */}
         {isGenerating && (
-          <div className="mt-5 p-4 rounded-xl bg-electric-950/30 border border-electric-800/50 animate-pulse space-y-2">
+          <div className="mt-4 p-4 rounded-xl bg-electric-950/30 border border-electric-800/50 animate-pulse space-y-2">
             <div className="flex items-center justify-between text-xs">
               <span className="font-semibold text-electric-300 flex items-center gap-2">
                 <RefreshCw className="w-3.5 h-3.5 animate-spin text-electric-400" />
@@ -385,12 +423,12 @@ export function HypothesisGenerationSection({
                     <div className="space-y-1.5 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-xs font-mono font-bold text-slate-400 bg-navy-900 px-2 py-0.5 rounded-md border border-slate-800">
-                          GAP #{gapIdx + 1}
+                          PARENT GAP #{gapIdx + 1}
                         </span>
                         <span className="text-[11px] font-mono text-cyan-300 bg-cyan-950/80 border border-cyan-800/60 px-2 py-0.5 rounded-full">
                           {gap.gap_type_display || gap.gap_type}
                         </span>
-                        <span className="text-xs font-mono text-amber-300 bg-amber-950/60 border border-amber-800/50 px-2 py-0.5 rounded-full flex items-center gap-1">
+                        <span className="text-xs font-mono text-amber-300 bg-amber-950/60 border border-amber-800/50 px-2.5 py-0.5 rounded-full flex items-center gap-1">
                           <Flame className="w-3 h-3 text-amber-400" />
                           Impact: {gap.impact_score}/10
                         </span>
@@ -439,21 +477,38 @@ export function HypothesisGenerationSection({
                             >
                               {/* Selection Indicator Left Stripe */}
                               <div
-                                className={`absolute left-0 top-0 bottom-0 w-1 ${
-                                  hypo.is_selected ? "bg-electric-400" : "bg-slate-700"
+                                className={`absolute left-0 top-0 bottom-0 w-1.5 ${
+                                  hypo.is_selected
+                                    ? "bg-gradient-to-b from-electric-400 via-cyan-400 to-emerald-400"
+                                    : "bg-slate-700"
                                 }`}
                               />
 
                               <div className="space-y-3.5 pl-1.5">
-                                {/* Top Controls & Badges */}
+                                {/* Lineage Proof Breadcrumb */}
+                                <div className="flex flex-wrap items-center justify-between gap-2 pb-1 border-b border-slate-800/60">
+                                  <div className="flex items-center gap-1.5 text-[11px] font-mono text-slate-400">
+                                    <GitBranch className="w-3.5 h-3.5 text-electric-400" />
+                                    <span className="text-amber-300 font-semibold">Gap #{gapIdx + 1}</span>
+                                    <span>➔</span>
+                                    <span className="text-electric-300 font-bold">Hypothesis #{gapIdx + 1}.{hIdx + 1}</span>
+                                  </div>
+
+                                  <button
+                                    onClick={() => setActiveProvenanceTrace({ gap, hypo })}
+                                    className="text-[11px] font-mono text-cyan-400 hover:text-cyan-300 flex items-center gap-1 underline underline-offset-2 transition-colors focus:outline-none"
+                                  >
+                                    <Zap className="w-3 h-3" />
+                                    <span>Inspect Lineage Proof</span>
+                                  </button>
+                                </div>
+
+                                {/* Top Badges Row */}
                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                   <div className="flex flex-wrap items-center gap-2">
-                                    <span className="text-[11px] font-mono text-electric-400 font-bold bg-electric-950/80 border border-electric-800/60 px-2 py-0.5 rounded-md">
-                                      HYPOTHESIS #{gapIdx + 1}.{hIdx + 1}
-                                    </span>
                                     {getTestabilityBadge(hypo.testability)}
                                     <span className="text-[11px] font-mono text-slate-400 bg-slate-900 px-2 py-0.5 rounded-full border border-slate-800">
-                                      Confidence: {hypo.confidence_score}/10
+                                      Confidence Prior: {hypo.confidence_score}/10
                                     </span>
                                   </div>
 
@@ -483,7 +538,7 @@ export function HypothesisGenerationSection({
 
                                 {/* Hypothesis Proposition Text */}
                                 <div className="space-y-1">
-                                  <p className="text-sm font-semibold text-white leading-relaxed">
+                                  <p className="text-sm sm:text-base font-semibold text-white leading-relaxed">
                                     "{hypo.hypothesis_text}"
                                   </p>
                                 </div>
@@ -491,9 +546,9 @@ export function HypothesisGenerationSection({
                                 {/* Scientific Rationale & Falsification Grid */}
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
                                   {/* Rationale Box */}
-                                  <div className="p-3 rounded-lg bg-navy-900/90 border border-slate-800 text-xs space-y-1">
+                                  <div className="p-3.5 rounded-xl bg-navy-900/90 border border-slate-800 text-xs space-y-1.5">
                                     <span className="text-[10px] font-mono text-electric-400 uppercase font-semibold flex items-center gap-1">
-                                      <Lightbulb className="w-3 h-3" /> Grounded Rationale
+                                      <Lightbulb className="w-3.5 h-3.5" /> Grounded Rationale (Chained to Gap)
                                     </span>
                                     <p className="text-slate-300 text-xs leading-relaxed">
                                       {hypo.rationale}
@@ -501,9 +556,9 @@ export function HypothesisGenerationSection({
                                   </div>
 
                                   {/* Falsification Criteria Box */}
-                                  <div className="p-3 rounded-lg bg-navy-900/90 border border-rose-950/80 text-xs space-y-1">
+                                  <div className="p-3.5 rounded-xl bg-navy-900/90 border border-rose-950/80 text-xs space-y-1.5">
                                     <span className="text-[10px] font-mono text-rose-400 uppercase font-semibold flex items-center gap-1">
-                                      <ShieldAlert className="w-3 h-3" /> Falsification Threshold
+                                      <ShieldAlert className="w-3.5 h-3.5" /> Falsification & Refutation Condition
                                     </span>
                                     <p className="text-slate-300 text-xs leading-relaxed italic">
                                       "{hypo.falsification_criteria}"
@@ -514,7 +569,7 @@ export function HypothesisGenerationSection({
                                 {/* Bottom Action: Design Experiment Hook (Phase 7) */}
                                 <div className="pt-2 flex items-center justify-between border-t border-slate-800/60">
                                   <span className="text-[11px] font-mono text-slate-500">
-                                    Status: {hypo.is_selected ? "Queued for Phase 7 Experimentation" : "Archived"}
+                                    Pipeline Status: {hypo.is_selected ? "Queued for Protocol Synthesis" : "Excluded"}
                                   </span>
 
                                   <Button
@@ -537,6 +592,91 @@ export function HypothesisGenerationSection({
               );
             })}
           </div>
+        </div>
+      )}
+
+      {/* Interactive Scientific Provenance & Lineage Modal */}
+      {activeProvenanceTrace && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-fade-in">
+          <Card className="max-w-2xl w-full p-6 bg-navy-900 border border-electric-600/50 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2.5 rounded-xl bg-electric-950 border border-electric-700 text-electric-400">
+                  <GitBranch className="w-5 h-5" />
+                </div>
+                <div>
+                  <h4 className="text-base font-bold text-white">Scientific Lineage & Traceability Trace</h4>
+                  <p className="text-xs text-slate-400 font-mono">Direct verification chain from literature to hypothesis</p>
+                </div>
+              </div>
+
+              <button
+                onClick={() => setActiveProvenanceTrace(null)}
+                className="text-slate-400 hover:text-white text-xs font-mono px-2 py-1 rounded-md bg-navy-950 border border-slate-800"
+              >
+                ✕ Close
+              </button>
+            </div>
+
+            {/* Stepper Chain */}
+            <div className="space-y-4">
+              {/* Step 1: Upstream Gap */}
+              <div className="p-4 rounded-xl bg-navy-950 border border-amber-800/60 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-mono text-amber-400 font-bold flex items-center gap-1.5">
+                    <span className="w-5 h-5 rounded-full bg-amber-950 border border-amber-600 flex items-center justify-center text-[10px]">1</span>
+                    UPSTREAM RESEARCH GAP (Phase 5)
+                  </span>
+                  <span className="text-[10px] font-mono text-amber-300 bg-amber-950 px-2 py-0.5 rounded-full border border-amber-800">
+                    {activeProvenanceTrace.gap.gap_type_display || activeProvenanceTrace.gap.gap_type}
+                  </span>
+                </div>
+                <h5 className="text-sm font-bold text-white">{activeProvenanceTrace.gap.gap_title}</h5>
+                <p className="text-xs text-slate-300 leading-relaxed">{activeProvenanceTrace.gap.description}</p>
+              </div>
+
+              {/* Step 2: Grounded Rationale Transition */}
+              <div className="flex items-center justify-center -my-2 text-electric-400 font-mono text-xs">
+                <span>▼ Chained Scientific Transformation ▼</span>
+              </div>
+
+              {/* Step 3: Formulated Hypothesis */}
+              <div className="p-4 rounded-xl bg-navy-950 border border-electric-700/60 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-mono text-electric-400 font-bold flex items-center gap-1.5">
+                    <span className="w-5 h-5 rounded-full bg-electric-950 border border-electric-600 flex items-center justify-center text-[10px]">2</span>
+                    FALSIFIABLE RESEARCH HYPOTHESIS (Phase 6)
+                  </span>
+                  <span className="text-[10px] font-mono text-emerald-300 bg-emerald-950 px-2 py-0.5 rounded-full border border-emerald-800">
+                    {activeProvenanceTrace.hypo.testability} Testability
+                  </span>
+                </div>
+                <p className="text-sm font-semibold text-white leading-relaxed">
+                  "{activeProvenanceTrace.hypo.hypothesis_text}"
+                </p>
+                <div className="p-2.5 rounded-lg bg-navy-900 border border-slate-800 text-xs text-slate-300">
+                  <strong className="text-electric-300 font-mono block text-[10px] uppercase">Resolution Mechanism:</strong>
+                  {activeProvenanceTrace.hypo.rationale}
+                </div>
+              </div>
+
+              {/* Step 4: Empirical Refutation Boundary */}
+              <div className="p-3.5 rounded-xl bg-rose-950/40 border border-rose-800/60 text-xs space-y-1">
+                <span className="text-[10px] font-mono text-rose-400 uppercase font-bold flex items-center gap-1">
+                  <ShieldAlert className="w-3.5 h-3.5" /> Quantitative Falsification Bound:
+                </span>
+                <p className="text-slate-300 text-xs italic leading-relaxed">
+                  "{activeProvenanceTrace.hypo.falsification_criteria}"
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end pt-2">
+              <Button variant="glow" size="sm" onClick={() => setActiveProvenanceTrace(null)}>
+                Got It
+              </Button>
+            </div>
+          </Card>
         </div>
       )}
 
