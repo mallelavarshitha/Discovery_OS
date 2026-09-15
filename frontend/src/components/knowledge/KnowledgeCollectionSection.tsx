@@ -19,6 +19,9 @@ import {
   Tag,
   Quote,
   Flame,
+  X,
+  SlidersHorizontal,
+  Compass,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent } from "@/components/ui/Card";
@@ -37,6 +40,8 @@ export interface KnowledgeItem {
   authors: string[] | string;
   published_date: string;
   doi_or_id: string;
+  similarity_score?: number;
+  distance?: number;
   metadata?: {
     citationCount?: number;
     venue?: string;
@@ -79,17 +84,20 @@ export function KnowledgeCollectionSection({
   const [loadingItems, setLoadingItems] = useState(false);
   const [isCollecting, setIsCollecting] = useState(false);
   const [activeTab, setActiveTab] = useState<"papers" | "patents">("papers");
-  const [searchQuery, setSearchQuery] = useState("");
+  const [semanticQuery, setSemanticQuery] = useState("");
+  const [isSearchingSemantic, setIsSearchingSemantic] = useState(false);
+  const [isSemanticActive, setIsSemanticActive] = useState(false);
   const [expandedAbstracts, setExpandedAbstracts] = useState<Record<string, boolean>>({});
   const [error, setError] = useState<string | null>(null);
 
-  // Fetch items
-  const fetchItems = useCallback(async () => {
+  // Fetch all items from DB
+  const fetchDefaultItems = useCallback(async () => {
     if (!projectId) return;
     setLoadingItems(true);
     try {
       const data = await fetchApi<KnowledgeItem[]>(`/api/projects/${projectId}/knowledge-items/`);
       setItems(data);
+      setIsSemanticActive(false);
     } catch (err: any) {
       console.error("Failed to load knowledge items", err);
     } finally {
@@ -119,13 +127,13 @@ export function KnowledgeCollectionSection({
       if (st && st.status === "RUNNING") {
         setIsCollecting(true);
       }
-      await fetchItems();
+      await fetchDefaultItems();
     };
     load();
     return () => {
       isMounted = false;
     };
-  }, [fetchStatus, fetchItems]);
+  }, [fetchStatus, fetchDefaultItems]);
 
   // Polling effect when collecting
   useEffect(() => {
@@ -136,7 +144,7 @@ export function KnowledgeCollectionSection({
       if (st) {
         if (st.status === "COMPLETED") {
           setIsCollecting(false);
-          await fetchItems();
+          await fetchDefaultItems();
           if (onProjectUpdated) {
             onProjectUpdated();
           }
@@ -148,7 +156,39 @@ export function KnowledgeCollectionSection({
     }, 1500);
 
     return () => clearInterval(interval);
-  }, [isCollecting, fetchStatus, fetchItems, onProjectUpdated]);
+  }, [isCollecting, fetchStatus, fetchDefaultItems, onProjectUpdated]);
+
+  // Debounced Semantic Search Effect
+  useEffect(() => {
+    const trimmed = semanticQuery.trim();
+    if (!trimmed) {
+      if (isSemanticActive) {
+        fetchDefaultItems();
+      }
+      return;
+    }
+
+    const timer = setTimeout(async () => {
+      setIsSearchingSemantic(true);
+      try {
+        const searchResults = await fetchApi<KnowledgeItem[]>(
+          `/api/projects/${projectId}/search-knowledge/`,
+          {
+            method: "POST",
+            body: JSON.stringify({ query: trimmed, limit: 30 }),
+          }
+        );
+        setItems(searchResults);
+        setIsSemanticActive(true);
+      } catch (err) {
+        console.error("Semantic search failed", err);
+      } finally {
+        setIsSearchingSemantic(false);
+      }
+    }, 320);
+
+    return () => clearTimeout(timer);
+  }, [semanticQuery, projectId, isSemanticActive, fetchDefaultItems]);
 
   const handleTriggerCollection = async () => {
     setError(null);
@@ -171,26 +211,16 @@ export function KnowledgeCollectionSection({
     }));
   };
 
-  // Filter items by tab and search
+  const handleClearSearch = () => {
+    setSemanticQuery("");
+    fetchDefaultItems();
+  };
+
+  // Filter items by active tab
   const papers = useMemo(() => items.filter((it) => it.item_type === "PAPER"), [items]);
   const patents = useMemo(() => items.filter((it) => it.item_type === "PATENT"), [items]);
 
   const currentList = activeTab === "papers" ? papers : patents;
-
-  const filteredItems = useMemo(() => {
-    if (!searchQuery.trim()) return currentList;
-    const q = searchQuery.toLowerCase();
-    return currentList.filter((item) => {
-      const matchTitle = item.title?.toLowerCase().includes(q);
-      const matchAbstract = item.abstract?.toLowerCase().includes(q);
-      const authorsStr = Array.isArray(item.authors)
-        ? item.authors.join(" ").toLowerCase()
-        : String(item.authors || "").toLowerCase();
-      const matchAuthors = authorsStr.includes(q);
-      const matchDoi = item.doi_or_id?.toLowerCase().includes(q);
-      return matchTitle || matchAbstract || matchAuthors || matchDoi;
-    });
-  }, [currentList, searchQuery]);
 
   const formatAuthors = (authors: string[] | string | undefined) => {
     if (!authors) return "Unknown Authors / Assignee";
@@ -202,6 +232,19 @@ export function KnowledgeCollectionSection({
     return String(authors);
   };
 
+  // Dynamic suggested queries based on extracted keywords or project domain
+  const suggestedQueries = useMemo(() => {
+    if (statusData?.keywords && statusData.keywords.length > 0) {
+      return statusData.keywords;
+    }
+    return [
+      "soil sensor calibration",
+      "satellite remote sensing irrigation",
+      "capacitance sensor soil moisture IoT",
+      "machine learning yield prediction",
+    ];
+  }, [statusData]);
+
   return (
     <div className="space-y-6">
       {/* Top Banner / Engine Controller */}
@@ -210,22 +253,22 @@ export function KnowledgeCollectionSection({
           <div className="space-y-1.5">
             <div className="flex items-center gap-2">
               <Badge variant="primary" size="sm" dot={isCollecting}>
-                {isCollecting ? "Live Ingestion In Progress" : "Knowledge Ingestion Engine"}
+                {isCollecting ? "Live Ingestion In Progress" : "Knowledge & Vector Engine"}
               </Badge>
               {statusData?.completed_at && !isCollecting && (
                 <span className="text-[11px] font-mono text-emerald-400 flex items-center gap-1">
                   <CheckCircle2 className="w-3.5 h-3.5" />
-                  Synced {new Date(statusData.completed_at).toLocaleDateString()}
+                  Vector Index Synchronized
                 </span>
               )}
             </div>
             <h2 className="text-xl font-bold text-white tracking-tight flex items-center gap-2">
               <BookOpen className="w-5 h-5 text-electric-400" />
-              Automated Literature & Patent Corpus
+              Automated Literature & Patent Knowledge Base
             </h2>
             <p className="text-xs text-slate-300 max-w-2xl leading-relaxed">
-              Real-time ingestion across Semantic Scholar, arXiv Open Access, and PatentsView/USPTO.
-              Analyzes peer-reviewed research, prior art claims, and experimental whitespace.
+              Real-time ingestion across OpenAlex, Semantic Scholar, arXiv, and USPTO PatentsView.
+              Embeddings indexed in <strong>ChromaDB</strong> for sub-millisecond semantic search and downstream gap analysis.
             </p>
           </div>
 
@@ -250,7 +293,7 @@ export function KnowledgeCollectionSection({
               onClick={handleTriggerCollection}
               leftIcon={<RefreshCw className={`w-4 h-4 ${isCollecting ? "animate-spin" : ""}`} />}
             >
-              {items.length === 0 ? "Collect Knowledge" : "Re-run Collection"}
+              {items.length === 0 ? "Collect Knowledge" : "Re-run Ingestion"}
             </Button>
           </div>
         </div>
@@ -283,17 +326,21 @@ export function KnowledgeCollectionSection({
           </div>
         )}
 
-        {/* Extracted Keywords Pills when completed */}
+        {/* Extracted Vector Keywords Pills */}
         {!isCollecting && statusData?.keywords && statusData.keywords.length > 0 && (
           <div className="mt-4 pt-3 border-t border-slate-800/80 flex flex-wrap items-center gap-2 text-xs">
             <span className="text-slate-400 font-mono flex items-center gap-1">
               <Tag className="w-3.5 h-3.5 text-slate-500" />
-              Extracted Vector Queries:
+              Extraction Vectors:
             </span>
             {statusData.keywords.map((kw, i) => (
-              <Badge key={i} variant="outline" size="sm" className="font-mono text-slate-300 border-slate-700/80">
-                {kw}
-              </Badge>
+              <button
+                key={i}
+                onClick={() => setSemanticQuery(kw)}
+                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-navy-950 hover:bg-electric-950/60 text-slate-300 hover:text-electric-300 border border-slate-800 hover:border-electric-700/60 text-[11px] font-mono transition-all"
+              >
+                <span>{kw}</span>
+              </button>
             ))}
           </div>
         )}
@@ -306,8 +353,87 @@ export function KnowledgeCollectionSection({
         )}
       </Card>
 
+      {/* Semantic Search Box Bar */}
+      {(items.length > 0 || isSemanticActive) && (
+        <Card accentBorder="blue" className="p-4 bg-navy-900/80 border border-slate-800 shadow-lg">
+          <div className="space-y-3">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <div className="p-1.5 rounded-lg bg-purple-950/80 border border-purple-700/60 text-purple-300">
+                  <Sparkles className="w-4 h-4 text-purple-400" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                    Semantic Vector Search
+                    {isSemanticActive && (
+                      <Badge variant="primary" size="sm" className="font-mono text-[10px]">
+                        Active Vector Filter
+                      </Badge>
+                    )}
+                  </h3>
+                  <p className="text-[11px] text-slate-400">
+                    Query by conceptual meaning using ChromaDB embeddings.
+                  </p>
+                </div>
+              </div>
+
+              {isSemanticActive && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleClearSearch}
+                  leftIcon={<X className="w-3.5 h-3.5" />}
+                  className="text-slate-400 hover:text-white"
+                >
+                  Clear Semantic Filter
+                </Button>
+              )}
+            </div>
+
+            {/* Search Input */}
+            <div className="relative">
+              <Search className="w-4 h-4 text-purple-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={semanticQuery}
+                onChange={(e) => setSemanticQuery(e.target.value)}
+                placeholder="Search by concept or question, e.g. 'soil sensor calibration', 'dielectric permittivity telemetry', 'PINNs for hydrology'..."
+                className="w-full bg-navy-950 border border-purple-800/40 focus:border-purple-500 text-slate-100 text-xs rounded-xl pl-10 pr-10 py-2.5 focus:outline-none placeholder:text-slate-500 shadow-inner transition-colors"
+              />
+              {isSearchingSemantic ? (
+                <RefreshCw className="w-4 h-4 text-purple-400 animate-spin absolute right-3.5 top-1/2 -translate-y-1/2" />
+              ) : semanticQuery ? (
+                <button
+                  onClick={handleClearSearch}
+                  className="p-1 text-slate-500 hover:text-slate-300 absolute right-3 top-1/2 -translate-y-1/2 focus:outline-none"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              ) : null}
+            </div>
+
+            {/* Suggested quick searches */}
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px] pt-0.5">
+              <span className="text-slate-500 font-mono flex items-center gap-1 mr-1">
+                <Compass className="w-3 h-3 text-purple-400" />
+                Try Concepts:
+              </span>
+              {suggestedQueries.slice(0, 4).map((q, idx) => (
+                <button
+                  key={idx}
+                  onClick={() => setSemanticQuery(q)}
+                  className="px-2.5 py-0.5 rounded-full bg-navy-950/90 hover:bg-purple-950/80 text-slate-400 hover:text-purple-300 border border-slate-800 hover:border-purple-700/60 font-mono transition-all text-[10px]"
+                >
+                  "{q}"
+                </button>
+              ))}
+            </div>
+          </div>
+        </Card>
+      )}
+
       {/* Empty State when no items yet and not collecting */}
-      {items.length === 0 && !isCollecting && !loadingItems && (
+      {items.length === 0 && !isCollecting && !loadingItems && !isSemanticActive && (
         <Card accentBorder="blue" className="p-12 text-center bg-navy-900/60 border-dashed border-slate-800">
           <div className="max-w-md mx-auto space-y-4">
             <div className="w-14 h-14 rounded-2xl bg-electric-600/20 text-electric-400 border border-electric-500/30 flex items-center justify-center mx-auto shadow-glow-sm">
@@ -316,7 +442,7 @@ export function KnowledgeCollectionSection({
             <div className="space-y-1">
               <h3 className="text-lg font-bold text-white">No Knowledge Collected Yet</h3>
               <p className="text-xs text-slate-400 leading-relaxed">
-                Trigger DiscoveryOS's automated pipeline to ingest relevant peer-reviewed papers from Semantic Scholar/arXiv and patent filings from USPTO/PatentsView for this idea.
+                Trigger DiscoveryOS's automated pipeline to ingest relevant peer-reviewed papers from Semantic Scholar/OpenAlex and patent filings from USPTO/PatentsView for this idea.
               </p>
             </div>
             <Button
@@ -334,7 +460,7 @@ export function KnowledgeCollectionSection({
       {/* Ingested Items Explorer */}
       {(items.length > 0 || isCollecting) && (
         <div className="space-y-4">
-          {/* Tabs and Search Bar Controls */}
+          {/* Tab Navigation */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-1 border-b border-slate-800">
             {/* Tab Buttons */}
             <div className="flex items-center gap-2">
@@ -377,41 +503,43 @@ export function KnowledgeCollectionSection({
               </button>
             </div>
 
-            {/* Search filter within tab */}
-            <div className="relative w-full sm:w-64">
-              <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={`Filter ${activeTab}...`}
-                className="w-full bg-navy-950/90 border border-slate-800 focus:border-electric-500 text-slate-200 text-xs rounded-xl pl-8 pr-3 py-1.5 focus:outline-none placeholder:text-slate-600 transition-colors"
-              />
-            </div>
+            {isSemanticActive && (
+              <span className="text-xs font-mono text-purple-400 flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5" />
+                Ranked by Vector Cosine Similarity
+              </span>
+            )}
           </div>
 
           {/* Items List */}
-          {filteredItems.length === 0 ? (
+          {currentList.length === 0 ? (
             <div className="p-8 text-center rounded-2xl bg-navy-900/40 border border-slate-800/80 text-xs text-slate-400 space-y-1">
               <p className="font-semibold text-slate-300">No matching items found</p>
-              <p className="text-slate-500">Try adjusting your search filter or re-running knowledge collection.</p>
+              <p className="text-slate-500">Try adjusting your query or re-running knowledge collection.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-4">
-              {filteredItems.map((item) => {
+              {currentList.map((item) => {
                 const isExpanded = !!expandedAbstracts[item.id];
                 const isPaper = item.item_type === "PAPER";
                 const meta = item.metadata || {};
+                const hasScore = typeof item.similarity_score === "number" && item.similarity_score < 1.0;
 
                 return (
                   <div
                     key={item.id}
-                    className="p-5 rounded-2xl bg-navy-900/90 border border-slate-800 hover:border-slate-700/90 transition-all duration-200 shadow-md group relative overflow-hidden"
+                    className={`p-5 rounded-2xl bg-navy-900/90 border ${
+                      hasScore ? "border-purple-800/50 shadow-glow-sm" : "border-slate-800"
+                    } hover:border-slate-700/90 transition-all duration-200 shadow-md group relative overflow-hidden`}
                   >
                     {/* Left edge indicator color */}
                     <div
                       className={`absolute left-0 top-0 bottom-0 w-1 ${
-                        isPaper ? "bg-electric-500 group-hover:bg-electric-400" : "bg-emerald-500 group-hover:bg-emerald-400"
+                        hasScore
+                          ? "bg-gradient-to-b from-purple-500 to-electric-500"
+                          : isPaper
+                          ? "bg-electric-500 group-hover:bg-electric-400"
+                          : "bg-emerald-500 group-hover:bg-emerald-400"
                       }`}
                     />
 
@@ -426,6 +554,14 @@ export function KnowledgeCollectionSection({
                           >
                             {isPaper ? "Paper" : "Patent"}
                           </Badge>
+
+                          {/* Semantic Similarity Match Badge */}
+                          {hasScore && (
+                            <span className="text-[11px] font-mono text-purple-300 bg-gradient-to-r from-purple-950/80 to-electric-950/80 border border-purple-700/60 px-2.5 py-0.5 rounded-full flex items-center gap-1 shadow-glow-sm">
+                              <Sparkles className="w-3 h-3 text-purple-400 animate-pulse" />
+                              {(item.similarity_score! * 100).toFixed(1)}% Match
+                            </span>
+                          )}
 
                           {meta.source && (
                             <Badge variant="outline" size="sm" className="font-mono text-slate-400">

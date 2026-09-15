@@ -100,6 +100,20 @@ class ProjectViewSet(viewsets.ModelViewSet):
         serializer = KnowledgeItemSerializer(items, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
+    @action(detail=True, methods=['post'], url_path='search-knowledge')
+    def search_knowledge(self, request, pk=None):
+        """
+        Perform semantic similarity vector search across project knowledge base using ChromaDB.
+        Takes { "query": "text", "limit": 10 } and returns ranked items with similarity scores.
+        """
+        project = self.get_object()
+        query_text = request.data.get('query', '')
+        limit = int(request.data.get('limit', 10))
+
+        from knowledge.vector_store import semantic_search_project
+        results = semantic_search_project(project_id=str(project.id), query=query_text, limit=limit)
+        return Response(results, status=status.HTTP_200_OK)
+
     @action(detail=True, methods=['post'], url_path='advance-stage')
     def advance_stage(self, request, pk=None):
         """

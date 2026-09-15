@@ -399,10 +399,18 @@ def collect_knowledge_for_project(project_id: str) -> dict:
     if created_items:
         KnowledgeItem.objects.bulk_create(created_items)
 
+    # 4. Generate embeddings and index into ChromaDB vector store
+    try:
+        from .vector_store import index_project_knowledge
+        indexed_count = index_project_knowledge(str(project.id))
+        print(f"[Vector Store] Successfully indexed {indexed_count} items into ChromaDB collection for Project '{project.title}'.")
+    except Exception as e:
+        print(f"[Vector Store] Error indexing items to ChromaDB: {e}")
+
     total_papers = KnowledgeItem.objects.filter(project=project, item_type='PAPER').count()
     total_patents = KnowledgeItem.objects.filter(project=project, item_type='PATENT').count()
 
-    # 4. Advance stage to GAP_ANALYSIS
+    # 5. Advance stage to GAP_ANALYSIS
     project.workflow_stage = Project.WorkflowStage.GAP_ANALYSIS
     project.metadata['knowledge_collection'] = {
         'status': 'COMPLETED',
