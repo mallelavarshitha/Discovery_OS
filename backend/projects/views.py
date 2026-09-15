@@ -354,3 +354,25 @@ class ProjectViewSet(viewsets.ModelViewSet):
         project.save()
         serializer = self.get_serializer(project)
         return Response(serializer.data, status=status.HTTP_200_OK)
+
+    @action(detail=True, methods=['get'], url_path='report')
+    def download_report(self, request, pk=None):
+        """
+        Generate and stream a publication-quality DiscoveryOS Research Dossier PDF for this project.
+        """
+        project = self.get_object()
+        from django.http import HttpResponse
+        from .reports import generate_project_pdf_report
+
+        try:
+            pdf_bytes = generate_project_pdf_report(project)
+            filename = f"DiscoveryOS_Dossier_{str(project.id)[:8]}.pdf"
+
+            response = HttpResponse(pdf_bytes, content_type='application/pdf')
+            response['Content-Disposition'] = f'attachment; filename="{filename}"'
+            response['Content-Length'] = len(pdf_bytes)
+            return response
+        except Exception as e:
+            print(f"[Report Error] Failed to generate PDF: {e}")
+            return Response({'error': f'Failed to generate PDF report: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+

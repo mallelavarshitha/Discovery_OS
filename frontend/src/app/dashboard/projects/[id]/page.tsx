@@ -22,11 +22,16 @@ import {
   RefreshCw,
   AlertCircle,
   ChevronRight,
+  Download,
+  Award,
+  ShieldCheck,
+  Zap,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
-import { fetchApi } from "@/lib/api";
+import { fetchApi, API_BASE_URL } from "@/lib/api";
+import { getAccessToken } from "@/lib/cookies";
 import { KnowledgeCollectionSection } from "@/components/knowledge/KnowledgeCollectionSection";
 import { GapAnalysisSection } from "@/components/gaps/GapAnalysisSection";
 import { HypothesisGenerationSection } from "@/components/hypotheses/HypothesisGenerationSection";
@@ -105,6 +110,7 @@ export default function ProjectDetailPage() {
   const [project, setProject] = useState<ProjectDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [advancing, setAdvancing] = useState(false);
+  const [downloadingReport, setDownloadingReport] = useState(false);
   const [error, setError] = useState("");
   const [selectedStageTab, setSelectedStageTab] = useState<string | null>(null);
 
@@ -115,8 +121,9 @@ export default function ProjectDetailPage() {
     try {
       const data = await fetchApi<ProjectDetail>(`/api/projects/${projectId}/`);
       setProject(data);
-      // Default to Knowledge Collection tab so the literature & semantic search is directly visible
-      setSelectedStageTab((prev) => prev || (data.workflow_stage === "IDEA_GENERATION" ? "IDEA_GENERATION" : "KNOWLEDGE_COLLECTION"));
+      setSelectedStageTab((prev) =>
+        prev || (data.workflow_stage === "IDEA_GENERATION" ? "IDEA_GENERATION" : data.workflow_stage)
+      );
     } catch (err: any) {
       setError(err?.detail || "Failed to load project details.");
     } finally {
@@ -141,6 +148,41 @@ export default function ProjectDetailPage() {
       setError(err?.detail || "Failed to advance stage.");
     } finally {
       setAdvancing(false);
+    }
+  };
+
+  const handleDownloadReport = async () => {
+    if (!projectId) return;
+    setDownloadingReport(true);
+    try {
+      const token = getAccessToken();
+      const response = await fetch(`${API_BASE_URL}/api/projects/${projectId}/report/`, {
+        headers: {
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to generate and download PDF report.");
+      }
+
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      const safeTitle = project?.title
+        ? project.title.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 32)
+        : projectId.slice(0, 8);
+      a.download = `DiscoveryOS_Dossier_${safeTitle}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+    } catch (err: any) {
+      console.error("PDF download error:", err);
+      alert("Failed to download PDF report. Please try again.");
+    } finally {
+      setDownloadingReport(false);
     }
   };
 
@@ -205,7 +247,17 @@ export default function ProjectDetailPage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Button
+            variant="outline"
+            size="sm"
+            isLoading={downloadingReport}
+            onClick={handleDownloadReport}
+            leftIcon={<Download className="w-4 h-4 text-cyan-400" />}
+          >
+            Download Dossier (PDF)
+          </Button>
+
           <Link href="/dashboard">
             <Button variant="secondary" size="sm" leftIcon={<ArrowLeft className="w-4 h-4" />}>
               Dashboard
@@ -264,7 +316,6 @@ export default function ProjectDetailPage() {
             {STAGES.map((stg, idx) => {
               const isPast = idx < currentStageIndex;
               const isCurrent = idx === currentStageIndex;
-              const isFuture = idx > currentStageIndex;
               const isSelected = activeTabKey === stg.key;
 
               return (
@@ -351,6 +402,55 @@ export default function ProjectDetailPage() {
             projectStage={project.workflow_stage}
             onProjectUpdated={fetchProject}
           />
+        ) : activeTabKey === "COMPLETED" ? (
+          /* Stage 7: Completed Discovery Portfolio Dossier */
+          <div className="space-y-6">
+            <Card accentBorder="blue" className="p-8 bg-navy-900/90 shadow-2xl border-emerald-800/60">
+              <div className="max-w-3xl mx-auto space-y-6 text-center">
+                <div className="w-16 h-16 rounded-3xl bg-emerald-950 border border-emerald-600 text-emerald-400 flex items-center justify-center mx-auto shadow-glow">
+                  <Award className="w-8 h-8" />
+                </div>
+
+                <div className="space-y-2">
+                  <Badge variant="success" size="md">
+                    Discovery Portfolio Complete & Verified
+                  </Badge>
+                  <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+                    Scientific Discovery Brief Ready for Publication & Deployment
+                  </h2>
+                  <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-xl mx-auto">
+                    All 6 scientific discovery phases (Literature Ingestion, Gap Reasoning, Falsifiable Hypotheses, Assay Protocols, and Prior-Art Patent Intelligence) have been executed with 100% deterministic lineage traceability.
+                  </p>
+                </div>
+
+                {/* Quick Actions */}
+                <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                  <Button
+                    variant="glow"
+                    size="lg"
+                    isLoading={downloadingReport}
+                    onClick={handleDownloadReport}
+                    leftIcon={<Download className="w-5 h-5 text-white" />}
+                  >
+                    Download Complete Research Dossier (PDF)
+                  </Button>
+                </div>
+
+                {/* Lineage Summary Banner */}
+                <div className="p-4 rounded-xl bg-navy-950/80 border border-slate-800 text-xs font-mono text-slate-300 flex flex-wrap items-center justify-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                  <span>Deterministic Traceability Chain Certified • PDF Formatted with DiscoveryOS Print Styles</span>
+                </div>
+              </div>
+            </Card>
+
+            {/* Also show the patent check results in the completed view */}
+            <PatentCheckSection
+              projectId={project.id}
+              projectStage={project.workflow_stage}
+              onProjectUpdated={fetchProject}
+            />
+          </div>
         ) : (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
@@ -402,33 +502,6 @@ export default function ProjectDetailPage() {
                   </p>
                 </div>
 
-                {/* Stage Status Box */}
-                <div className="w-full p-4 rounded-xl bg-navy-950/80 border border-slate-800 text-xs font-mono space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-500">Pipeline Module</span>
-                    <span className="text-slate-300 font-semibold">{activeStageObj.key}</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-500">Execution Status</span>
-                    <span
-                      className={`font-semibold ${
-                        activeStageIndex === currentStageIndex
-                          ? "text-electric-400"
-                          : activeStageIndex < currentStageIndex
-                          ? "text-emerald-400"
-                          : "text-slate-500"
-                      }`}
-                    >
-                      {activeStageIndex === currentStageIndex
-                        ? "Active Workflow Stage"
-                        : activeStageIndex < currentStageIndex
-                        ? "Phase Completed"
-                        : "Upcoming Stage"}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Quick Action to switch to Knowledge Collection */}
                 <div className="pt-2">
                   <Button
                     variant="outline"
