@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     'accounts.apps.AccountsConfig',
     'projects.apps.ProjectsConfig',
     'knowledge.apps.KnowledgeConfig',
+    'gaps.apps.GapsConfig',
 ]
 
 MIDDLEWARE = [

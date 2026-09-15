@@ -114,6 +114,67 @@ class ProjectViewSet(viewsets.ModelViewSet):
         results = semantic_search_project(project_id=str(project.id), query=query_text, limit=limit)
         return Response(results, status=status.HTTP_200_OK)
 
+    @action(detail=True, methods=['post'], url_path='analyze-gaps')
+    def analyze_gaps(self, request, pk=None):
+        """
+        Kick off asynchronous AI research gap reasoning for this project.
+        """
+        project = self.get_object()
+
+        project.metadata['gap_analysis'] = {
+            'status': 'RUNNING',
+            'started_at': timezone.now().isoformat(),
+        }
+        project.save(update_fields=['metadata'])
+
+        from gaps.tasks import dispatch_gap_analysis
+        dispatch_info = dispatch_gap_analysis(str(project.id))
+
+        return Response(
+            {
+                'status': 'RUNNING',
+                'message': 'Research gap analysis initiated.',
+                'dispatch': dispatch_info,
+            },
+            status=status.HTTP_202_ACCEPTED,
+        )
+
+    @action(detail=True, methods=['get'], url_path='gaps-status')
+    def gaps_status(self, request, pk=None):
+        """
+        Poll current gap analysis task status.
+        """
+        project = self.get_object()
+        from gaps.models import ResearchGap
+
+        gap_meta = project.metadata.get('gap_analysis', {})
+        gaps_count = ResearchGap.objects.filter(project=project).count()
+
+        return Response(
+            {
+                'status': gap_meta.get('status', 'PENDING'),
+                'workflow_stage': project.workflow_stage,
+                'workflow_stage_display': project.get_workflow_stage_display(),
+                'gaps_count': gaps_count,
+                'started_at': gap_meta.get('started_at'),
+                'completed_at': gap_meta.get('completed_at'),
+            },
+            status=status.HTTP_200_OK,
+        )
+
+    @action(detail=True, methods=['get'], url_path='gaps')
+    def project_gaps(self, request, pk=None):
+        """
+        Retrieve all identified research gaps with resolved evidence literature items.
+        """
+        project = self.get_object()
+        from gaps.models import ResearchGap
+        from gaps.serializers import ResearchGapSerializer
+
+        gaps_qs = ResearchGap.objects.filter(project=project)
+        serializer = ResearchGapSerializer(gaps_qs, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
     @action(detail=True, methods=['post'], url_path='advance-stage')
     def advance_stage(self, request, pk=None):
         """

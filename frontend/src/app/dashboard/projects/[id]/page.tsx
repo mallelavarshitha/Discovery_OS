@@ -28,6 +28,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/com
 import { Badge } from "@/components/ui/Badge";
 import { fetchApi } from "@/lib/api";
 import { KnowledgeCollectionSection } from "@/components/knowledge/KnowledgeCollectionSection";
+import { GapAnalysisSection } from "@/components/gaps/GapAnalysisSection";
 
 interface ProjectDetail {
   id: string;
@@ -111,8 +112,8 @@ export default function ProjectDetailPage() {
     try {
       const data = await fetchApi<ProjectDetail>(`/api/projects/${projectId}/`);
       setProject(data);
-      // If no tab selected yet, select current workflow stage (or default to Knowledge Collection if in or past it)
-      setSelectedStageTab((prev) => prev || data.workflow_stage);
+      // Default to Knowledge Collection tab so the literature & semantic search is directly visible
+      setSelectedStageTab((prev) => prev || (data.workflow_stage === "IDEA_GENERATION" ? "IDEA_GENERATION" : "KNOWLEDGE_COLLECTION"));
     } catch (err: any) {
       setError(err?.detail || "Failed to load project details.");
     } finally {
@@ -314,9 +315,14 @@ export default function ProjectDetailPage() {
 
       {/* Stage Content Area */}
       <div className="space-y-4">
-        {/* Render Knowledge Collection Component if active tab is KNOWLEDGE_COLLECTION */}
         {activeTabKey === "KNOWLEDGE_COLLECTION" ? (
           <KnowledgeCollectionSection
+            projectId={project.id}
+            projectStage={project.workflow_stage}
+            onProjectUpdated={fetchProject}
+          />
+        ) : activeTabKey === "GAP_ANALYSIS" ? (
+          <GapAnalysisSection
             projectId={project.id}
             projectStage={project.workflow_stage}
             onProjectUpdated={fetchProject}
