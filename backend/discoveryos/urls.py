@@ -28,10 +28,38 @@ class HealthCheckView(APIView):
         )
 
 
+class ApiRootView(APIView):
+    """
+    Root API view providing status, frontend links, and endpoint discovery.
+    """
+    permission_classes = []
+
+    def get(self, request, *args, **kwargs):
+        return Response(
+            {
+                "message": "Welcome to the DiscoveryOS API Gateway",
+                "frontend_url": "http://localhost:3000",
+                "documentation": "Visit http://localhost:3000 to access the DiscoveryOS visual application.",
+                "endpoints": {
+                    "health": "/api/health/",
+                    "admin": "/admin/",
+                    "accounts": "/api/accounts/",
+                    "projects": "/api/projects/",
+                    "knowledge": "/api/knowledge/",
+                },
+                "status": "online",
+                "timestamp": timezone.now().isoformat(),
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
 urlpatterns = [
+    path('', ApiRootView.as_view(), name='api-root'),
     path('admin/', admin.site.urls),
     path('api/health/', HealthCheckView.as_view(), name='health-check'),
     path('api/accounts/', include('accounts.urls', namespace='accounts')),
     path('api/projects/', include('projects.urls', namespace='projects')),
     path('api/knowledge/', include('knowledge.urls', namespace='knowledge')),
 ]
+
