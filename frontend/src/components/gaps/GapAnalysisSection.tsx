@@ -67,12 +67,14 @@ interface GapAnalysisSectionProps {
   projectId: string;
   projectStage: string;
   onProjectUpdated?: () => void;
+  onNavigateToHypotheses?: () => void;
 }
 
 export function GapAnalysisSection({
   projectId,
   projectStage,
   onProjectUpdated,
+  onNavigateToHypotheses,
 }: GapAnalysisSectionProps) {
   const [gaps, setGaps] = useState<ResearchGap[]>([]);
   const [statusData, setStatusData] = useState<GapStatus | null>(null);
@@ -438,6 +440,25 @@ export function GapAnalysisSection({
                         )}
                       </div>
                     )}
+
+                    {/* Bottom Lineage Action to Phase 6 */}
+                    <div className="pt-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[11px] font-mono text-slate-400 flex items-center gap-1.5">
+                        <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                        <span>Ready for Phase 6 Hypothesis Formulation</span>
+                      </span>
+
+                      {onNavigateToHypotheses && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={onNavigateToHypotheses}
+                          rightIcon={<ArrowRight className="w-3.5 h-3.5 text-electric-400" />}
+                        >
+                          View / Formulate Hypotheses ➔
+                        </Button>
+                      )}
+                    </div>
                   </div>
                 </div>
               );

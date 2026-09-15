@@ -327,6 +327,7 @@ export default function ProjectDetailPage() {
             projectId={project.id}
             projectStage={project.workflow_stage}
             onProjectUpdated={fetchProject}
+            onNavigateToHypotheses={() => setSelectedStageTab("HYPOTHESIS_GENERATION")}
           />
         ) : activeTabKey === "HYPOTHESIS_GENERATION" ? (
           <HypothesisGenerationSection
