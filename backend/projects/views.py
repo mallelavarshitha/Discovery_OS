@@ -263,6 +263,35 @@ class ProjectViewSet(viewsets.ModelViewSet):
         except Hypothesis.DoesNotExist:
             return Response({'error': 'Hypothesis not found.'}, status=status.HTTP_404_NOT_FOUND)
 
+    @action(detail=True, methods=['get'], url_path='experiments')
+    def project_experiments(self, request, pk=None):
+        """
+        Retrieve all designed experiment protocols for this project.
+        """
+        project = self.get_object()
+        from experiments.models import ExperimentDesign
+        from experiments.serializers import ExperimentDesignSerializer
+
+        exp_qs = ExperimentDesign.objects.filter(project=project).select_related('hypothesis', 'hypothesis__gap')
+        serializer = ExperimentDesignSerializer(exp_qs, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    @action(detail=True, methods=['post'], url_path='design-all-experiments')
+    def design_all_experiments(self, request, pk=None):
+        """
+        Synthesize experimental protocols for all selected hypotheses in this project.
+        Advances workflow stage to PATENT_CHECK.
+        """
+        project = self.get_object()
+        from experiments.services import design_all_experiments_for_project
+        from experiments.models import ExperimentDesign
+        from experiments.serializers import ExperimentDesignSerializer
+
+        results = design_all_experiments_for_project(str(project.id))
+        exp_qs = ExperimentDesign.objects.filter(project=project).select_related('hypothesis', 'hypothesis__gap')
+        serializer = ExperimentDesignSerializer(exp_qs, many=True)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
     @action(detail=True, methods=['post'], url_path='advance-stage')
     def advance_stage(self, request, pk=None):
         """

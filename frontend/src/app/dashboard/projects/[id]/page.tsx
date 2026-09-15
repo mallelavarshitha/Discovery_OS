@@ -30,6 +30,7 @@ import { fetchApi } from "@/lib/api";
 import { KnowledgeCollectionSection } from "@/components/knowledge/KnowledgeCollectionSection";
 import { GapAnalysisSection } from "@/components/gaps/GapAnalysisSection";
 import { HypothesisGenerationSection } from "@/components/hypotheses/HypothesisGenerationSection";
+import { ExperimentDesignSection } from "@/components/experiments/ExperimentDesignSection";
 
 interface ProjectDetail {
   id: string;
@@ -335,6 +336,13 @@ export default function ProjectDetailPage() {
             projectStage={project.workflow_stage}
             onProjectUpdated={fetchProject}
             onNavigateToExperiments={() => setSelectedStageTab("EXPERIMENT_DESIGN")}
+          />
+        ) : activeTabKey === "EXPERIMENT_DESIGN" ? (
+          <ExperimentDesignSection
+            projectId={project.id}
+            projectStage={project.workflow_stage}
+            onProjectUpdated={fetchProject}
+            onNavigateToPatentCheck={() => setSelectedStageTab("PATENT_CHECK")}
           />
         ) : (
           <div className="space-y-4">

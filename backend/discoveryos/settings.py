@@ -53,6 +53,7 @@ INSTALLED_APPS = [
     'knowledge.apps.KnowledgeConfig',
     'gaps.apps.GapsConfig',
     'hypotheses.apps.HypothesesConfig',
+    'experiments.apps.ExperimentsConfig',
 ]
 
 MIDDLEWARE = [
