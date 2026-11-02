@@ -186,29 +186,29 @@ export function GapAnalysisSection({
     switch (gapType) {
       case "SCALE_DISCREPANCY":
         return (
-          <span className="text-[11px] font-mono text-cyan-300 bg-cyan-950/80 border border-cyan-800/60 px-2.5 py-0.5 rounded-full flex items-center gap-1">
-            <Scale className="w-3 h-3 text-cyan-400" />
+          <span className="text-[11px] font-mono text-[#1D4ED8] bg-[#EFF6FF] border border-[#BFDBFE] px-2.5 py-0.5 rounded-full flex items-center gap-1 font-semibold">
+            <Scale className="w-3 h-3 text-[#2563EB]" />
             {label}
           </span>
         );
       case "METHODOLOGICAL_LIMITATION":
         return (
-          <span className="text-[11px] font-mono text-amber-300 bg-amber-950/80 border border-amber-800/60 px-2.5 py-0.5 rounded-full flex items-center gap-1">
-            <ShieldAlert className="w-3 h-3 text-amber-400" />
+          <span className="text-[11px] font-mono text-[#B45309] bg-[#FFFBEB] border border-[#FDE68A] px-2.5 py-0.5 rounded-full flex items-center gap-1 font-semibold">
+            <ShieldAlert className="w-3 h-3 text-[#D97706]" />
             {label}
           </span>
         );
       case "KNOWLEDGE_VOID":
         return (
-          <span className="text-[11px] font-mono text-electric-300 bg-electric-950/80 border border-electric-800/60 px-2.5 py-0.5 rounded-full flex items-center gap-1">
-            <Sparkles className="w-3 h-3 text-electric-400" />
+          <span className="text-[11px] font-mono text-[#3B0764] bg-[#F5F3FF] border border-[#DDD6FE] px-2.5 py-0.5 rounded-full flex items-center gap-1 font-semibold">
+            <Sparkles className="w-3 h-3 text-[#4C1D95]" />
             {label}
           </span>
         );
       default:
         return (
-          <span className="text-[11px] font-mono text-purple-300 bg-purple-950/80 border border-purple-800/60 px-2.5 py-0.5 rounded-full flex items-center gap-1">
-            <FileText className="w-3 h-3 text-purple-400" />
+          <span className="text-[11px] font-mono text-[#2E1065] bg-[#EDE9FE] border border-[#DDD6FE] px-2.5 py-0.5 rounded-full flex items-center gap-1 font-semibold">
+            <FileText className="w-3 h-3 text-[#4C1D95]" />
             {label}
           </span>
         );
@@ -218,7 +218,7 @@ export function GapAnalysisSection({
   return (
     <div className="space-y-6">
       {/* Top Banner / Reasoning Agent Control */}
-      <Card accentBorder="blue" className="p-6 bg-navy-900/90 shadow-xl backdrop-blur-md">
+      <Card accentBorder="purple" className="p-6 bg-[#FFFFFF] border border-[#EDE9FE] shadow-sm">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div className="space-y-1.5">
             <div className="flex items-center gap-2">
@@ -226,27 +226,27 @@ export function GapAnalysisSection({
                 {isAnalyzing ? "AI Gap Reasoning In Progress" : "Research Gap Analysis Agent"}
               </Badge>
               {statusData?.completed_at && !isAnalyzing && (
-                <span className="text-[11px] font-mono text-emerald-400 flex items-center gap-1">
+                <span className="text-[11px] font-mono text-[#059669] flex items-center gap-1 font-semibold">
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   Synthesized {new Date(statusData.completed_at).toLocaleDateString()}
                 </span>
               )}
             </div>
-            <h2 className="text-xl font-bold text-white tracking-tight flex items-center gap-2">
-              <GitPullRequestDraft className="w-5 h-5 text-amber-400" />
+            <h2 className="text-xl font-bold text-[#0F172A] tracking-tight flex items-center gap-2">
+              <GitPullRequestDraft className="w-5 h-5 text-[#B45309]" />
               Scientific Whitespace & Contradiction Reasoning
             </h2>
-            <p className="text-xs text-slate-300 max-w-2xl leading-relaxed">
+            <p className="text-xs text-[#334155] max-w-2xl leading-relaxed">
               Synthesizes peer-reviewed literature and patent portfolios to uncover unproven assumptions, scale mismatches, and empirical voids. Every gap is strictly grounded in cited evidence.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
             {/* Quick Metrics */}
-            <div className="flex items-center gap-2 text-xs font-mono bg-navy-950/80 px-3.5 py-2 rounded-xl border border-slate-800">
+            <div className="flex items-center gap-2 text-xs font-mono bg-[#F8FAFC] px-3.5 py-2 rounded-xl border border-[#E2E8F0]">
               <div className="text-center px-2">
-                <span className="text-slate-500 block text-[10px] uppercase">Gaps Identified</span>
-                <span className="text-amber-400 font-bold text-sm">{gaps.length}</span>
+                <span className="text-[#64748B] block text-[10px] uppercase font-semibold">Gaps Identified</span>
+                <span className="text-[#B45309] font-bold text-sm">{gaps.length}</span>
               </div>
             </div>
 
@@ -264,20 +264,20 @@ export function GapAnalysisSection({
 
         {/* Live Running Banner */}
         {isAnalyzing && (
-          <div className="mt-5 p-4 rounded-xl bg-amber-950/30 border border-amber-800/50 animate-pulse space-y-2">
+          <div className="mt-5 p-4 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] animate-pulse space-y-2">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-amber-300 flex items-center gap-2">
-                <RefreshCw className="w-3.5 h-3.5 animate-spin text-amber-400" />
+              <span className="font-semibold text-[#92400E] flex items-center gap-2">
+                <RefreshCw className="w-3.5 h-3.5 animate-spin text-[#B45309]" />
                 Cross-referencing papers, patents, and boundary conditions...
               </span>
-              <span className="font-mono text-amber-400">Extracting grounded contradictions</span>
+              <span className="font-mono text-[#B45309] font-medium">Extracting grounded contradictions</span>
             </div>
           </div>
         )}
 
         {error && (
-          <div className="mt-4 p-3 rounded-lg bg-rose-950/80 border border-rose-800 text-rose-300 text-xs flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-rose-400 flex-shrink-0" />
+          <div className="mt-4 p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-rose-600 flex-shrink-0" />
             <span>{error}</span>
           </div>
         )}
@@ -285,14 +285,14 @@ export function GapAnalysisSection({
 
       {/* Empty State when no gaps analyzed yet */}
       {gaps.length === 0 && !isAnalyzing && !loadingGaps && (
-        <Card accentBorder="blue" className="p-12 text-center bg-navy-900/60 border-dashed border-slate-800">
+        <Card accentBorder="purple" className="p-12 text-center bg-[#FFFFFF] border-dashed border-[#CBD5E1] shadow-xs">
           <div className="max-w-md mx-auto space-y-4">
-            <div className="w-14 h-14 rounded-2xl bg-amber-600/20 text-amber-400 border border-amber-500/30 flex items-center justify-center mx-auto shadow-glow-sm">
+            <div className="w-14 h-14 rounded-2xl bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A] flex items-center justify-center mx-auto shadow-xs">
               <GitPullRequestDraft className="w-7 h-7" />
             </div>
             <div className="space-y-1">
-              <h3 className="text-lg font-bold text-white">No Research Gaps Identified Yet</h3>
-              <p className="text-xs text-slate-400 leading-relaxed">
+              <h3 className="text-lg font-bold text-[#0F172A]">No Research Gaps Identified Yet</h3>
+              <p className="text-xs text-[#475569] leading-relaxed">
                 Run the AI Gap Reasoning Agent to evaluate your collected literature and patent claims. It will identify specific scientific tensions and cite exact papers as evidence.
               </p>
             </div>
@@ -312,10 +312,10 @@ export function GapAnalysisSection({
       {gaps.length > 0 && (
         <div className="space-y-4">
           <div className="flex items-center justify-between pb-1">
-            <div className="flex items-center gap-2 text-xs text-slate-400 font-mono">
-              <span>{gaps.length} Discovered Research Gaps</span>
+            <div className="flex items-center gap-2 text-xs text-[#64748B] font-mono">
+              <span className="font-semibold text-[#0F172A]">{gaps.length} Discovered Research Gaps</span>
               <span>•</span>
-              <span className="text-emerald-400">100% Grounded in Ingested Corpus</span>
+              <span className="text-[#059669] font-semibold">100% Grounded in Ingested Corpus</span>
             </div>
           </div>
 
@@ -326,46 +326,46 @@ export function GapAnalysisSection({
               return (
                 <div
                   key={gap.id}
-                  className="p-6 rounded-2xl bg-navy-900/95 border border-slate-800 hover:border-slate-700 transition-all shadow-xl relative overflow-hidden group"
+                  className="p-6 rounded-2xl bg-[#FFFFFF] border border-[#EDE9FE] hover:border-[#4C1D95]/50 transition-all shadow-xs relative overflow-hidden group"
                 >
                   {/* Left edge indicator */}
-                  <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-gradient-to-b from-amber-500 via-electric-500 to-purple-500" />
+                  <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-gradient-to-b from-[#B45309] via-[#4C1D95] to-[#3B82F6]" />
 
-                  <div className="space-y-4 pl-1">
+                  <div className="space-y-4 pl-1.5">
                     {/* Top Badges & Impact Row */}
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-xs font-mono font-bold text-slate-400 bg-navy-950 px-2 py-0.5 rounded-md border border-slate-800">
+                        <span className="text-xs font-mono font-bold text-[#64748B] bg-[#F1F5F9] px-2 py-0.5 rounded-md border border-[#E2E8F0]">
                           GAP #{idx + 1}
                         </span>
                         {getGapTypeBadge(gap.gap_type, gap.gap_type_display)}
                         {getConfidenceBadge(gap.confidence)}
                       </div>
 
-                      <span className="text-xs font-mono text-amber-300 bg-amber-950/60 border border-amber-800/50 px-2.5 py-0.5 rounded-full flex items-center gap-1">
-                        <Flame className="w-3.5 h-3.5 text-amber-400" />
+                      <span className="text-xs font-mono text-[#92400E] bg-[#FFFBEB] border border-[#FDE68A] px-2.5 py-0.5 rounded-full flex items-center gap-1 font-semibold">
+                        <Flame className="w-3.5 h-3.5 text-[#B45309]" />
                         Impact Score: {gap.impact_score}/10
                       </span>
                     </div>
 
                     {/* Gap Title */}
-                    <h3 className="text-lg font-bold text-white group-hover:text-amber-300 transition-colors leading-snug">
+                    <h3 className="text-lg font-bold text-[#0F172A] group-hover:text-[#B45309] transition-colors leading-snug">
                       {gap.gap_title}
                     </h3>
 
                     {/* Detailed Technical Description */}
-                    <p className="text-xs sm:text-sm text-slate-200 leading-relaxed bg-navy-950/60 p-4 rounded-xl border border-slate-800/80">
+                    <p className="text-xs sm:text-sm text-[#1E293B] leading-relaxed bg-[#F8FAFC] p-4 rounded-xl border border-[#E2E8F0]">
                       {gap.description}
                     </p>
 
                     {/* Suggested Hypothesis Direction */}
                     {gap.suggested_direction && (
-                      <div className="p-3.5 rounded-xl bg-electric-950/40 border border-electric-800/60 space-y-1">
-                        <div className="flex items-center gap-1.5 text-xs font-semibold text-electric-300">
-                          <Lightbulb className="w-3.5 h-3.5 text-electric-400" />
+                      <div className="p-3.5 rounded-xl bg-[#F5F3FF] border border-[#DDD6FE] space-y-1">
+                        <div className="flex items-center gap-1.5 text-xs font-semibold text-[#3B0764]">
+                          <Lightbulb className="w-3.5 h-3.5 text-[#4C1D95]" />
                           <span>Suggested Research & Hypothesis Vector:</span>
                         </div>
-                        <p className="text-xs text-slate-300 leading-relaxed">
+                        <p className="text-xs text-[#334155] leading-relaxed">
                           {gap.suggested_direction}
                         </p>
                       </div>
@@ -373,16 +373,16 @@ export function GapAnalysisSection({
 
                     {/* Expandable Cited Evidence Literature Section */}
                     {gap.evidence_items && gap.evidence_items.length > 0 && (
-                      <div className="pt-2 border-t border-slate-800/80 space-y-2">
+                      <div className="pt-2 border-t border-[#F1F5F9] space-y-2">
                         <button
                           onClick={() => toggleEvidence(gap.id)}
-                          className="w-full flex items-center justify-between text-xs font-semibold text-slate-300 hover:text-white py-1 focus:outline-none transition-colors"
+                          className="w-full flex items-center justify-between text-xs font-semibold text-[#334155] hover:text-[#0F172A] py-1 focus:outline-none transition-colors"
                         >
                           <span className="flex items-center gap-2">
-                            <BookOpen className="w-4 h-4 text-electric-400" />
+                            <BookOpen className="w-4 h-4 text-[#4C1D95]" />
                             <span>Cited Evidence & Grounding Sources ({gap.evidence_items.length})</span>
                           </span>
-                          <span className="text-[11px] font-mono text-electric-400 flex items-center gap-1">
+                          <span className="text-[11px] font-mono text-[#4C1D95] flex items-center gap-1 font-bold">
                             {isEvidenceExpanded ? (
                               <>
                                 <ChevronUp className="w-3.5 h-3.5" /> Hide Sources
@@ -400,7 +400,7 @@ export function GapAnalysisSection({
                             {gap.evidence_items.map((ev, evIdx) => (
                               <div
                                 key={evIdx}
-                                className="p-3 rounded-xl bg-navy-950/90 border border-slate-800/90 space-y-1.5 text-xs"
+                                className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-1.5 text-xs"
                               >
                                 <div className="flex items-center justify-between gap-2">
                                   <div className="flex items-center gap-2">
@@ -411,7 +411,7 @@ export function GapAnalysisSection({
                                     >
                                       {ev.item_type}
                                     </Badge>
-                                    <span className="font-bold text-slate-200 truncate max-w-[300px] sm:max-w-[450px]">
+                                    <span className="font-bold text-[#0F172A] truncate max-w-[300px] sm:max-w-[450px]">
                                       {ev.title}
                                     </span>
                                   </div>
@@ -421,7 +421,7 @@ export function GapAnalysisSection({
                                       href={ev.source_url}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className="text-[11px] text-electric-400 hover:text-electric-300 hover:underline flex items-center gap-1 flex-shrink-0"
+                                      className="text-[11px] text-[#4C1D95] hover:text-[#3B0764] font-bold hover:underline flex items-center gap-1 flex-shrink-0"
                                     >
                                       <span>Source</span>
                                       <ExternalLink className="w-3 h-3" />
@@ -430,7 +430,7 @@ export function GapAnalysisSection({
                                 </div>
 
                                 {ev.cite_reason && (
-                                  <p className="text-[11px] text-slate-400 leading-relaxed pl-1 italic">
+                                  <p className="text-[11px] text-[#475569] leading-relaxed pl-1 italic">
                                     "{ev.cite_reason}"
                                   </p>
                                 )}
@@ -441,11 +441,11 @@ export function GapAnalysisSection({
                       </div>
                     )}
 
-                    {/* Bottom Lineage Action to Phase 6 */}
-                    <div className="pt-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-[11px] font-mono text-slate-400 flex items-center gap-1.5">
-                        <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                        <span>Ready for Phase 6 Hypothesis Formulation</span>
+                    {/* Bottom Lineage Action */}
+                    <div className="pt-3 border-t border-[#F1F5F9] flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[11px] font-mono text-[#64748B] flex items-center gap-1.5 font-medium">
+                        <Sparkles className="w-3.5 h-3.5 text-[#B45309]" />
+                        <span>Ready for Hypothesis Formulation</span>
                       </span>
 
                       {onNavigateToHypotheses && (
@@ -453,7 +453,7 @@ export function GapAnalysisSection({
                           variant="outline"
                           size="sm"
                           onClick={onNavigateToHypotheses}
-                          rightIcon={<ArrowRight className="w-3.5 h-3.5 text-electric-400" />}
+                          rightIcon={<ArrowRight className="w-3.5 h-3.5 text-[#4C1D95]" />}
                         >
                           View / Formulate Hypotheses ➔
                         </Button>

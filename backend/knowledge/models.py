@@ -30,6 +30,11 @@ class KnowledgeItem(models.Model):
 
     class Meta:
         ordering = ['-created_at']
+        permissions = [
+            ('trigger_harvesting', 'Can trigger multi-database automated literature harvesting'),
+            ('manage_vector_embeddings', 'Can re-index and manage ChromaDB vector embeddings'),
+            ('export_knowledge_graph', 'Can export interactive scientific knowledge graph'),
+        ]
 
     def __str__(self):
         return f"[{self.item_type}] {self.title}"

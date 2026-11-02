@@ -49,6 +49,7 @@ INSTALLED_APPS = [
 
     # Discovery_OS Apps
     'accounts.apps.AccountsConfig',
+    'groups.apps.GroupsConfig',
     'projects.apps.ProjectsConfig',
     'knowledge.apps.KnowledgeConfig',
     'gaps.apps.GapsConfig',
@@ -60,6 +61,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',  # CorsMiddleware must be as high as possible
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',  # WhiteNoise for static asset serving in production
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -89,15 +91,71 @@ TEMPLATES = [
 WSGI_APPLICATION = 'discoveryos.wsgi.application'
 ASGI_APPLICATION = 'discoveryos.asgi.application'
 
-# Database
-# Uses PostgreSQL configured via DATABASE_URL in .env
-# Example: postgres://postgres:postgres@localhost:5432/discovery_os
-DATABASES = {
-    'default': env.db(
-        'DATABASE_URL',
-        default='postgres://postgres:postgres@localhost:5432/discovery_os'
-    )
-}
+# Database Configuration
+# Supports both DATABASE_URL (PostgreSQL, MySQL, SQLite) and discrete DB_* variables
+# Examples:
+#   PostgreSQL: postgres://postgres:password@localhost:5432/discovery_os
+#   MySQL:      mysql://root:password@127.0.0.1:3306/discovery_os
+#   SQLite:     sqlite:///db.sqlite3
+
+database_url = env.str('DATABASE_URL', default=None)
+db_engine = env.str('DB_ENGINE', default=None)
+db_name = env.str('DB_NAME', default=None)
+
+if database_url:
+    DATABASES = {
+        'default': env.db('DATABASE_URL')
+    }
+elif db_engine or db_name:
+    raw_engine = (db_engine or 'postgresql').lower()
+    if 'mysql' in raw_engine:
+        engine_backend = 'django.db.backends.mysql'
+        default_port = '3306'
+        default_user = 'root'
+    elif 'postgre' in raw_engine or 'psql' in raw_engine:
+        engine_backend = 'django.db.backends.postgresql'
+        default_port = '5432'
+        default_user = 'postgres'
+    elif 'sqlite' in raw_engine:
+        engine_backend = 'django.db.backends.sqlite3'
+        default_port = ''
+        default_user = ''
+    else:
+        engine_backend = db_engine
+        default_port = '5432'
+        default_user = 'postgres'
+
+    if engine_backend == 'django.db.backends.sqlite3':
+        DATABASES = {
+            'default': {
+                'ENGINE': engine_backend,
+                'NAME': BASE_DIR / (db_name or 'db.sqlite3'),
+            }
+        }
+    else:
+        DATABASES = {
+            'default': {
+                'ENGINE': engine_backend,
+                'NAME': db_name or 'discovery_os',
+                'USER': env.str('DB_USER', default=default_user),
+                'PASSWORD': env.str('DB_PASSWORD', default=''),
+                'HOST': env.str('DB_HOST', default='127.0.0.1'),
+                'PORT': env.str('DB_PORT', default=default_port),
+                'CONN_MAX_AGE': 60,
+                'OPTIONS': {
+                    'charset': 'utf8mb4',
+                } if 'mysql' in engine_backend else {},
+            }
+        }
+else:
+    # Default fallback to SQLite database
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
+
 
 # Password validation
 AUTH_PASSWORD_VALIDATORS = [
@@ -124,6 +182,10 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 STATIC_URL = 'static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
+STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+
+# Production security & reverse proxy headers
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 # Default primary key field type
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
@@ -146,6 +208,7 @@ REST_FRAMEWORK = {
         'rest_framework.renderers.JSONRenderer',
         'rest_framework.renderers.BrowsableAPIRenderer',
     ],
+    'EXCEPTION_HANDLER': 'discoveryos.exceptions.custom_exception_handler',
 }
 
 # SimpleJWT Settings

@@ -13,6 +13,11 @@ import {
 export interface UserProfile {
   role: string;
   organization: string;
+  failed_login_attempts?: number;
+  locked_until?: string | null;
+  is_locked?: boolean;
+  last_failed_login?: string | null;
+  password_last_changed?: string;
   created_at: string;
   updated_at: string;
 }
@@ -23,8 +28,13 @@ export interface User {
   email: string;
   first_name: string;
   last_name: string;
+  is_staff?: boolean;
+  is_superuser?: boolean;
+  is_active?: boolean;
+  project_count?: number;
   profile?: UserProfile;
   date_joined?: string;
+  last_login?: string;
 }
 
 interface AuthContextType {
@@ -41,6 +51,7 @@ interface AuthContextType {
     role?: string;
     organization?: string;
   }) => Promise<void>;
+  switchAccount: (targetUsername: string) => Promise<void>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }
@@ -127,6 +138,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const switchAccount = async (targetUsername: string) => {
+    setIsLoading(true);
+    try {
+      const data = await fetchApi<{
+        message: string;
+        tokens: { access: string; refresh: string };
+        user: User;
+      }>("/api/accounts/switch/", {
+        method: "POST",
+        requiresAuth: false,
+        body: JSON.stringify({ target_username: targetUsername }),
+      });
+
+      setAccessToken(data.tokens.access);
+      setRefreshToken(data.tokens.refresh);
+      setUser(data.user);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const logout = async () => {
     const refreshToken = getRefreshToken();
     if (refreshToken) {
@@ -152,6 +184,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isLoading,
         login,
         signup,
+        switchAccount,
         logout,
         refreshUser: fetchCurrentUser,
       }}

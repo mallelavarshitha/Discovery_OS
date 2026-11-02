@@ -1,28 +1,58 @@
+import re
 from django.contrib.auth import authenticate
 from django.contrib.auth.models import User
 from rest_framework import serializers
 from rest_framework_simplejwt.tokens import RefreshToken
-from .models import UserProfile
+from .models import UserProfile, LoginAuditLog
 
 
 class UserProfileSerializer(serializers.ModelSerializer):
+    is_locked = serializers.BooleanField(read_only=True)
+
     class Meta:
         model = UserProfile
-        fields = ['role', 'organization', 'created_at', 'updated_at']
+        fields = [
+            'role',
+            'organization',
+            'failed_login_attempts',
+            'locked_until',
+            'is_locked',
+            'last_failed_login',
+            'password_last_changed',
+            'created_at',
+            'updated_at',
+        ]
 
 
 class UserSerializer(serializers.ModelSerializer):
     profile = UserProfileSerializer(read_only=True)
+    project_count = serializers.SerializerMethodField()
 
     class Meta:
         model = User
-        fields = ['id', 'username', 'email', 'first_name', 'last_name', 'profile', 'date_joined']
+        fields = [
+            'id',
+            'username',
+            'email',
+            'first_name',
+            'last_name',
+            'is_staff',
+            'is_superuser',
+            'is_active',
+            'project_count',
+            'profile',
+            'date_joined',
+            'last_login',
+        ]
+
+    def get_project_count(self, obj):
+        return obj.projects.count()
 
 
 class SignupSerializer(serializers.Serializer):
     username = serializers.CharField(max_length=150, required=True)
     email = serializers.EmailField(required=True)
-    password = serializers.CharField(write_only=True, min_length=6, required=True)
+    password = serializers.CharField(write_only=True, min_length=8, required=True)
     first_name = serializers.CharField(max_length=150, required=False, allow_blank=True, default='')
     last_name = serializers.CharField(max_length=150, required=False, allow_blank=True, default='')
     role = serializers.CharField(max_length=50, required=False, default='Lead Researcher')
@@ -36,6 +66,19 @@ class SignupSerializer(serializers.Serializer):
     def validate_email(self, value):
         if User.objects.filter(email__iexact=value).exists():
             raise serializers.ValidationError("A user with this email address already exists.")
+        return value
+
+    def validate_password(self, value):
+        if len(value) < 8:
+            raise serializers.ValidationError("Password must be at least 8 characters long.")
+        if not re.search(r'[A-Z]', value):
+            raise serializers.ValidationError("Password must contain at least one uppercase letter (A-Z).")
+        if not re.search(r'[a-z]', value):
+            raise serializers.ValidationError("Password must contain at least one lowercase letter (a-z).")
+        if not re.search(r'[0-9]', value):
+            raise serializers.ValidationError("Password must contain at least one numerical digit (0-9).")
+        if not re.search(r'[!@#$%^&*(),.?":{}|<>_\-+=\[\]\\/~`]', value):
+            raise serializers.ValidationError("Password must contain at least one special symbol (e.g. !@#$%^&*).")
         return value
 
     def create(self, validated_data):
@@ -61,30 +104,17 @@ class SignupSerializer(serializers.Serializer):
         return user
 
 
-class LoginSerializer(serializers.Serializer):
-    username_or_email = serializers.CharField(required=True)
-    password = serializers.CharField(write_only=True, required=True)
+class LoginAuditLogSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = LoginAuditLog
+        fields = [
+            'id',
+            'user',
+            'username_attempted',
+            'ip_address',
+            'user_agent',
+            'status',
+            'failure_reason',
+            'timestamp',
+        ]
 
-    def validate(self, attrs):
-        identifier = attrs.get('username_or_email', '').strip()
-        password = attrs.get('password')
-
-        user = None
-        # Support login by email or username
-        if '@' in identifier:
-            try:
-                user_obj = User.objects.get(email__iexact=identifier)
-                user = authenticate(username=user_obj.username, password=password)
-            except User.DoesNotExist:
-                user = None
-        else:
-            user = authenticate(username=identifier, password=password)
-
-        if not user:
-            raise serializers.ValidationError("Invalid credentials. Please check your username/email and password.")
-
-        if not user.is_active:
-            raise serializers.ValidationError("This account has been disabled.")
-
-        attrs['user'] = user
-        return attrs

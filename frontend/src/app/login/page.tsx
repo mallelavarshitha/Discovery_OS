@@ -52,12 +52,12 @@ function LoginForm() {
   };
 
   return (
-    <Card accentBorder="blue" className="bg-navy-900/90 shadow-2xl">
+    <Card className="bg-[#FFFFFF] border border-[#EDE9FE] shadow-lg rounded-2xl">
       <form onSubmit={handleSubmit}>
         <CardContent className="space-y-4 pt-6">
           {error && (
-            <div className="p-3 rounded-lg bg-rose-950/70 border border-rose-800/60 text-xs text-rose-300 flex items-start gap-2.5">
-              <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5 text-rose-400" />
+            <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-start gap-2.5">
+              <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5 text-rose-600" />
               <span>{error}</span>
             </div>
           )}
@@ -68,7 +68,7 @@ function LoginForm() {
             type="text"
             value={identifier}
             onChange={(e) => setIdentifier(e.target.value)}
-            leftIcon={<User className="w-4 h-4" />}
+            leftIcon={<User className="w-4 h-4 text-[#64748B]" />}
             required
           />
 
@@ -78,7 +78,7 @@ function LoginForm() {
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            leftIcon={<Lock className="w-4 h-4" />}
+            leftIcon={<Lock className="w-4 h-4 text-[#64748B]" />}
             required
           />
 
@@ -86,7 +86,7 @@ function LoginForm() {
             type="submit"
             variant="glow"
             size="md"
-            className="w-full mt-2"
+            className="w-full mt-2 font-semibold"
             isLoading={loading}
             rightIcon={<ArrowRight className="w-4 h-4" />}
           >
@@ -98,19 +98,19 @@ function LoginForm() {
             <button
               type="button"
               onClick={handleQuickFill}
-              className="w-full py-2 px-3 rounded-lg border border-dashed border-electric-600/40 hover:border-electric-500/80 bg-electric-950/30 hover:bg-electric-950/60 text-[11px] font-mono text-electric-300 flex items-center justify-center gap-1.5 transition-colors"
+              className="w-full py-2 px-3 rounded-lg border border-dashed border-[#DDD6FE] hover:border-[#4C1D95] bg-[#F5F3FF] hover:bg-[#EDE9FE] text-[11px] font-mono text-[#3B0764] flex items-center justify-center gap-1.5 transition-colors font-medium"
             >
-              <Sparkles className="w-3.5 h-3.5 text-electric-400" />
+              <Sparkles className="w-3.5 h-3.5 text-[#4C1D95]" />
               <span>Auto-fill Demo Researcher Credentials</span>
             </button>
           </div>
         </CardContent>
 
-        <CardFooter className="flex items-center justify-between text-xs text-slate-400 pt-4">
+        <CardFooter className="flex items-center justify-between text-xs text-[#475569] pt-4 border-t border-[#F1F5F9]">
           <span>Don't have an account?</span>
           <Link
             href="/signup"
-            className="font-semibold text-electric-400 hover:text-electric-300 transition-colors"
+            className="font-bold text-[#4C1D95] hover:text-[#3B0764] transition-colors"
           >
             Create Account →
           </Link>
@@ -122,33 +122,33 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <div className="min-h-screen bg-navy-950 text-slate-100 flex flex-col justify-center items-center p-4 sm:p-6 relative overflow-hidden">
-      {/* Background Decorative glow */}
-      <div className="fixed inset-0 pointer-events-none bg-[radial-gradient(ellipse_70%_50%_at_50%_20%,rgba(37,99,235,0.18),rgba(10,14,26,0))]" />
+    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex flex-col justify-center items-center p-4 sm:p-6 relative overflow-hidden">
+      {/* Background Decorative subtle iris glow */}
+      <div className="fixed inset-0 pointer-events-none bg-[radial-gradient(ellipse_70%_50%_at_50%_20%,rgba(76,29,149,0.07),rgba(248,250,252,0))]" />
 
       <div className="w-full max-w-md z-10 space-y-6">
         {/* Brand Header */}
         <div className="text-center space-y-2">
           <Link href="/" className="inline-flex items-center gap-2.5 group">
-            <div className="p-2.5 rounded-xl bg-electric-600/20 text-electric-400 border border-electric-500/30 group-hover:shadow-glow-sm transition-all">
+            <div className="p-2.5 rounded-xl bg-[#F5F3FF] text-[#4C1D95] border border-[#DDD6FE] group-hover:border-[#4C1D95] shadow-xs transition-all">
               <Layers className="w-6 h-6" />
             </div>
-            <span className="text-2xl font-black tracking-tight text-white">
-              Discovery<span className="text-electric-400">OS</span>
+            <span className="text-2xl font-black tracking-tight text-[#1E1B4B]">
+              Discovery<span className="text-[#4C1D95]">OS</span>
             </span>
           </Link>
-          <h2 className="text-xl font-bold text-white tracking-tight">
+          <h2 className="text-xl font-bold text-[#0F172A] tracking-tight">
             Welcome back, Researcher
           </h2>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-[#475569]">
             Sign in to access your intelligence workspaces and hypothesis engine.
           </p>
         </div>
 
         <Suspense
           fallback={
-            <div className="p-8 rounded-xl bg-navy-900 border border-slate-800 flex justify-center text-slate-400">
-              <Loader2 className="w-6 h-6 animate-spin text-electric-400" />
+            <div className="p-8 rounded-xl bg-[#FFFFFF] border border-[#EDE9FE] shadow-sm flex justify-center text-[#64748B]">
+              <Loader2 className="w-6 h-6 animate-spin text-[#4C1D95]" />
             </div>
           }
         >

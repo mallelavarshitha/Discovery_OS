@@ -53,6 +53,10 @@ class Hypothesis(models.Model):
         blank=True,
         help_text="Additional metadata, e.g. variables, target metrics, or execution notes"
     )
+    reviewed = models.BooleanField(
+        default=False,
+        help_text="Quality control review status by staff/admin"
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -61,6 +65,11 @@ class Hypothesis(models.Model):
         indexes = [
             models.Index(fields=['project', 'is_selected']),
             models.Index(fields=['gap', 'testability']),
+        ]
+        permissions = [
+            ('synthesize_hypotheses', 'Can generate Bayesian falsifiable hypotheses'),
+            ('select_hypothesis', 'Can select hypotheses for wet-lab experiment design'),
+            ('rate_testability', 'Can score hypothesis testability and Bayesian prior'),
         ]
 
     def __str__(self):

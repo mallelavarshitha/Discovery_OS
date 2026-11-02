@@ -50,6 +50,10 @@ class ResearchGap(models.Model):
         blank=True,
         help_text="Recommended hypothesis or experimental direction to address this gap"
     )
+    reviewed = models.BooleanField(
+        default=False,
+        help_text="Quality control review status by staff/admin"
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -58,6 +62,10 @@ class ResearchGap(models.Model):
         indexes = [
             models.Index(fields=['project', 'confidence']),
             models.Index(fields=['project', 'gap_type']),
+        ]
+        permissions = [
+            ('run_gap_reasoning', 'Can execute AI research gap discovery & reasoning'),
+            ('resolve_gap', 'Can mark research gap as addressed or verified'),
         ]
 
     def __str__(self):

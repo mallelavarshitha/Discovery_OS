@@ -46,13 +46,13 @@ export default function HypothesesPage() {
 
   return (
     <div className="space-y-6 animate-fade-in">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-2 border-b border-slate-800/80">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-2 border-b border-[#EDE9FE]">
         <div>
-          <h1 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2">
-            <Lightbulb className="w-6 h-6 text-electric-400" />
+          <h1 className="text-2xl font-bold text-[#0F172A] tracking-tight flex items-center gap-2">
+            <Lightbulb className="w-6 h-6 text-[#4C1D95]" />
             Hypothesis Formulation Engine
           </h1>
-          <p className="text-xs sm:text-sm text-slate-400">
+          <p className="text-xs sm:text-sm text-[#475569]">
             Falsifiable scientific propositions chained from literature gaps with quantitative testability benchmarks.
           </p>
         </div>
@@ -64,14 +64,14 @@ export default function HypothesesPage() {
       </div>
 
       {hypotheses.length === 0 && !loading ? (
-        <Card accentBorder="blue" className="p-12 text-center bg-navy-900/60 border-dashed border-slate-800">
+        <Card accentBorder="purple" className="p-12 text-center bg-[#FFFFFF] border-dashed border-[#CBD5E1] shadow-xs">
           <div className="max-w-md mx-auto space-y-4">
-            <div className="w-14 h-14 rounded-2xl bg-electric-600/20 text-electric-400 border border-electric-500/30 flex items-center justify-center mx-auto shadow-glow-sm">
+            <div className="w-14 h-14 rounded-2xl bg-[#F5F3FF] text-[#4C1D95] border border-[#DDD6FE] flex items-center justify-center mx-auto shadow-xs">
               <Lightbulb className="w-7 h-7" />
             </div>
             <div className="space-y-1">
-              <h3 className="text-lg font-bold text-white">No Hypotheses Formulated Yet</h3>
-              <p className="text-xs text-slate-400 leading-relaxed">
+              <h3 className="text-lg font-bold text-[#0F172A]">No Hypotheses Formulated Yet</h3>
+              <p className="text-xs text-[#475569] leading-relaxed">
                 Open a research project workspace and trigger the AI Hypothesis Generation agent to formulate testable propositions.
               </p>
             </div>
@@ -85,53 +85,53 @@ export default function HypothesesPage() {
       ) : (
         <div className="space-y-4">
           {hypotheses.map((hyp, idx) => (
-            <Card key={hyp.id} accentBorder="blue" hoverEffect className="p-6 bg-navy-900/90">
+            <Card key={hyp.id} accentBorder="purple" hoverEffect className="p-6 bg-[#FFFFFF] border border-[#EDE9FE] shadow-xs">
               <div className="space-y-3.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-mono font-bold text-electric-400 bg-navy-950 border border-slate-800 px-2.5 py-0.5 rounded">
+                    <span className="text-xs font-mono font-bold text-[#3B0764] bg-[#F5F3FF] border border-[#DDD6FE] px-2.5 py-0.5 rounded">
                       HYPOTHESIS #{idx + 1}
                     </span>
-                    <span className="text-[11px] font-mono text-cyan-300 bg-cyan-950/80 border border-cyan-800/60 px-2.5 py-0.5 rounded-full">
+                    <span className="text-[11px] font-mono text-[#1D4ED8] bg-[#EFF6FF] border border-[#BFDBFE] px-2.5 py-0.5 rounded-full font-medium">
                       {hyp.gap_type_display || hyp.gap_type}
                     </span>
-                    <span className="text-[11px] font-mono text-emerald-300 bg-emerald-950/80 border border-emerald-800/60 px-2.5 py-0.5 rounded-full flex items-center gap-1">
-                      <Target className="w-3 h-3 text-emerald-400" />
+                    <span className="text-[11px] font-mono text-[#047857] bg-[#ECFDF5] border border-[#A7F3D0] px-2.5 py-0.5 rounded-full flex items-center gap-1 font-semibold">
+                      <Target className="w-3 h-3 text-[#059669]" />
                       {hyp.testability} Testability
                     </span>
                   </div>
 
-                  <span className="text-xs font-mono text-slate-400">
-                    Confidence: <strong className="text-emerald-400">{hyp.confidence_score}/10</strong>
+                  <span className="text-xs font-mono text-[#64748B]">
+                    Confidence: <strong className="text-[#047857]">{hyp.confidence_score}/10</strong>
                   </span>
                 </div>
 
-                <h3 className="text-sm sm:text-base font-bold text-white leading-relaxed">
+                <h3 className="text-sm sm:text-base font-bold text-[#0F172A] leading-relaxed">
                   "{hyp.hypothesis_text}"
                 </h3>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs bg-navy-950/80 p-3.5 rounded-xl border border-slate-800">
-                  <div className="space-y-1">
-                    <span className="text-[10px] font-mono text-electric-400 uppercase font-semibold">
-                      Chained Gap Rationale:
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                  <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-1">
+                    <span className="text-[10px] font-mono text-[#3B0764] uppercase font-bold flex items-center gap-1">
+                      <Lightbulb className="w-3.5 h-3.5" /> Chained Gap Rationale:
                     </span>
-                    <p className="text-slate-300 text-xs leading-relaxed">
+                    <p className="text-[#334155] text-xs leading-relaxed">
                       {hyp.rationale}
                     </p>
                   </div>
-                  <div className="space-y-1">
-                    <span className="text-[10px] font-mono text-rose-400 uppercase font-semibold">
-                      Falsification Criteria:
+                  <div className="p-3.5 rounded-xl bg-[#FEF2F2] border border-[#FECACA] space-y-1">
+                    <span className="text-[10px] font-mono text-[#B91C1C] uppercase font-bold flex items-center gap-1">
+                      <ShieldAlert className="w-3.5 h-3.5" /> Falsification Criteria:
                     </span>
-                    <p className="text-slate-300 text-xs leading-relaxed italic">
+                    <p className="text-[#7F1D1D] text-xs leading-relaxed italic">
                       "{hyp.falsification_criteria}"
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between pt-2 border-t border-slate-800/80">
-                  <span className="text-xs text-slate-400 font-mono">
-                    Parent Gap: <strong className="text-slate-200">{hyp.gap_title}</strong>
+                <div className="flex items-center justify-between pt-2 border-t border-[#F1F5F9]">
+                  <span className="text-xs text-[#64748B] font-mono">
+                    Parent Gap: <strong className="text-[#0F172A]">{hyp.gap_title}</strong>
                   </span>
                   <Link href={`/dashboard/projects/${hyp.project}`}>
                     <Button variant="outline" size="sm" rightIcon={<ArrowRight className="w-3.5 h-3.5" />}>

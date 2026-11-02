@@ -150,5 +150,19 @@ def semantic_search_project(project_id: str, query: str, limit: int = 10) -> lis
             item_data['similarity_score'] = scores_by_id[doc_id]['similarity_score']
             item_data['distance'] = scores_by_id[doc_id]['distance']
             ranked_results.append(item_data)
-
     return ranked_results
+
+
+def delete_project_collection(project_id: str) -> bool:
+    """
+    Delete the ChromaDB collection associated with a project.
+    """
+    try:
+        client = get_chroma_client()
+        clean_id = str(project_id).replace('-', '_')
+        collection_name = f"proj_{clean_id}"
+        client.delete_collection(name=collection_name)
+        return True
+    except Exception:
+        return False
+

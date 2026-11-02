@@ -3,8 +3,8 @@
 @tailwind utilities;
 
 :root {
-  --background: #0a0e1a;
-  --foreground: #f8fafc;
+  --background: #F8FAFC;
+  --foreground: #0F172A;
 }
 
 body {
@@ -16,43 +16,95 @@ body {
   overflow-x: hidden;
 }
 
-/* Custom Scrollbar for sleek AI tech aesthetic */
+/* Custom Scrollbar for crisp high-contrast UI */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #0a0e1a;
+  background: #F8FAFC;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #1e293b;
+  background: #CBD5E1;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #2563eb;
+  background: #94A3B8;
 }
 
-/* AI Glow utility */
+/* Violet Glow utility */
 .glow-electric {
-  box-shadow: 0 0 25px -5px rgba(37, 99, 235, 0.35);
+  box-shadow: 0 4px 20px -2px rgba(76, 29, 149, 0.25);
 }
 
 .glow-electric-sm {
-  box-shadow: 0 0 12px -2px rgba(59, 130, 246, 0.25);
+  box-shadow: 0 2px 10px -1px rgba(76, 29, 149, 0.18);
 }
 
-/* Card panel signature thin blue left border */
-.card-blue-left {
+/* Card panel signature thin accent borders */
+.card-blue-left,
+.card-purple-left {
   position: relative;
-  background-color: #0e1424;
-  border: 1px solid #1e293b;
-  border-left: 2.5px solid #3b82f6;
+  background-color: #FFFFFF;
+  border: 1px solid #EDE9FE;
+  border-left: 3.5px solid #4C1D95;
 }
 
-.card-blue-left:hover {
-  border-color: #334155;
-  border-left-color: #60a5fa;
+.card-blue-left:hover,
+.card-purple-left:hover {
+  border-color: #DDD6FE;
+  border-left-color: #3B0764;
+}
+
+
+/* ==============================================================================
+   PRINT STYLES: Fixes Windows & Browser Print Preview
+   Removes dashboard navigation, resets overflow constraints, and ensures
+   clean page pagination when printing.
+   ============================================================================== */
+@media print {
+  html,
+  body {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    background: #FFFFFF !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* Hide all dashboard navigation, sidebar, headers, and UI chrome */
+  aside,
+  header,
+  nav,
+  .print\:hidden,
+  [role="navigation"],
+  button,
+  .no-print {
+    display: none !important;
+  }
+
+  /* Unconstrain main content container so pages can break naturally */
+  main {
+    overflow: visible !important;
+    height: auto !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    display: block !important;
+  }
+
+  div {
+    overflow: visible !important;
+  }
+
+  @page {
+    margin: 1.5cm;
+    size: auto;
+  }
 }

@@ -3,6 +3,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from .models import Hypothesis
 from .serializers import HypothesisSerializer
+from .services import refine_hypothesis
 
 
 class HypothesisViewSet(viewsets.ModelViewSet):
@@ -10,7 +11,10 @@ class HypothesisViewSet(viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
-        return Hypothesis.objects.filter(project__owner=self.request.user)
+        user = self.request.user
+        if user.is_staff or user.is_superuser:
+            return Hypothesis.objects.all()
+        return Hypothesis.objects.filter(project__owner=user)
 
     @action(detail=True, methods=['post'], url_path='toggle-selection')
     def toggle_selection(self, request, pk=None):
@@ -22,6 +26,35 @@ class HypothesisViewSet(viewsets.ModelViewSet):
             'is_selected': hypothesis.is_selected,
             'message': f"Hypothesis selection {'enabled' if hypothesis.is_selected else 'disabled'}."
         })
+
+    @action(detail=True, methods=['post'], url_path='refine')
+    def refine(self, request, pk=None):
+        """
+        Human-in-the-Loop AI-assisted refinement of this specific hypothesis.
+        Accepts: { "instruction": "Incorporate dual-frequency impedance and quantitative bounds..." }
+        """
+        hypothesis = self.get_object()
+        instruction = request.data.get('instruction', '').strip()
+        if not instruction:
+            return Response(
+                {"error": "instruction field is required for AI refinement."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        res = refine_hypothesis(str(hypothesis.id), instruction)
+        if not res:
+            return Response(
+                {"error": "Failed to refine hypothesis."},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
+
+        hypothesis.refresh_from_db()
+        serializer = self.get_serializer(hypothesis)
+        return Response({
+            "message": "Hypothesis successfully refined.",
+            "hypothesis": serializer.data,
+            "fidelity": res.get("grounding_fidelity_score", 9.5),
+        }, status=status.HTTP_200_OK)
 
     @action(detail=True, methods=['post'], url_path='design-experiment')
     def design_experiment(self, request, pk=None):
@@ -57,4 +90,3 @@ class HypothesisViewSet(viewsets.ModelViewSet):
         check_objs = PatentCheck.objects.filter(hypothesis=hypothesis).select_related('patent_item', 'project', 'hypothesis')
         serializer = PatentCheckSerializer(check_objs, many=True)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
-

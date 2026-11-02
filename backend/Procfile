@@ -1,0 +1,2 @@
+web: gunicorn discoveryos.wsgi:application --config gunicorn.conf.py
+worker: celery -A discoveryos worker -l info --concurrency=2

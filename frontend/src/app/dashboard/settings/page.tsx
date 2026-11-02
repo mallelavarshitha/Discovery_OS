@@ -18,22 +18,22 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="space-y-6 max-w-3xl animate-fade-in">
-      <div className="pb-2 border-b border-slate-800/80">
-        <h1 className="text-2xl font-bold text-white tracking-tight">Workspace & Researcher Settings</h1>
-        <p className="text-xs sm:text-sm text-slate-400">
+    <div className="space-y-6 max-w-3xl animate-fade-in text-[#0F172A]">
+      <div className="pb-2 border-b border-[#EDE9FE]">
+        <h1 className="text-2xl font-bold text-[#0F172A] tracking-tight">Workspace & Researcher Settings</h1>
+        <p className="text-xs sm:text-sm text-[#475569]">
           Manage your researcher profile, computational credentials, and AI model preferences.
         </p>
       </div>
 
       <form onSubmit={handleSave} className="space-y-6">
-        <Card accentBorder="blue">
+        <Card accentBorder="purple" className="bg-[#FFFFFF] border border-[#EDE9FE] shadow-xs">
           <CardHeader>
-            <CardTitle className="text-base flex items-center gap-2">
-              <User className="w-5 h-5 text-electric-400" />
+            <CardTitle className="text-base flex items-center gap-2 text-[#0F172A]">
+              <User className="w-5 h-5 text-[#4C1D95]" />
               <span>Researcher Profile</span>
             </CardTitle>
-            <CardDescription>Your identity details and organizational affiliation.</CardDescription>
+            <CardDescription className="text-[#475569]">Your identity details and organizational affiliation.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -64,13 +64,13 @@ export default function SettingsPage() {
           </CardContent>
         </Card>
 
-        <Card accentBorder="blue">
+        <Card accentBorder="purple" className="bg-[#FFFFFF] border border-[#EDE9FE] shadow-xs">
           <CardHeader>
-            <CardTitle className="text-base flex items-center gap-2">
-              <Key className="w-5 h-5 text-electric-400" />
+            <CardTitle className="text-base flex items-center gap-2 text-[#0F172A]">
+              <Key className="w-5 h-5 text-[#4C1D95]" />
               <span>External API & Model Credentials</span>
             </CardTitle>
-            <CardDescription>Keys for external literature databases and high-performance compute clusters.</CardDescription>
+            <CardDescription className="text-[#475569]">Keys for external literature databases and high-performance compute clusters.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <Input
@@ -88,8 +88,8 @@ export default function SettingsPage() {
 
         <div className="flex items-center justify-between">
           {saved ? (
-            <span className="text-xs text-emerald-400 flex items-center gap-1.5 font-semibold">
-              <CheckCircle2 className="w-4 h-4" /> Preferences saved successfully
+            <span className="text-xs text-[#047857] flex items-center gap-1.5 font-bold">
+              <CheckCircle2 className="w-4 h-4 text-[#059669]" /> Preferences saved successfully
             </span>
           ) : (
             <span />

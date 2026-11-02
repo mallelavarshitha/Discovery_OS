@@ -57,6 +57,11 @@ class PatentCheck(models.Model):
             models.Index(fields=['patent_item']),
         ]
         unique_together = ('hypothesis', 'patent_item')
+        permissions = [
+            ('run_prior_art_scan', 'Can execute automated vector prior-art patent similarity scans'),
+            ('override_overlap_flag', 'Can manually adjudicate patent overlap vs novel angle flag'),
+            ('export_patent_clearance', 'Can export freedom-to-operate novelty certificate'),
+        ]
 
     def __str__(self):
         return f"[{self.overlap_flag}] Hypo: {str(self.hypothesis_id)[:8]} <-> Patent: {str(self.patent_item_id)[:8]} ({self.similarity_score:.2f})"

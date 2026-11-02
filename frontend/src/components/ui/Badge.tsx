@@ -9,7 +9,7 @@ function cn(...inputs: (string | undefined | null | false)[]) {
 }
 
 export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
-  variant?: "default" | "primary" | "success" | "warning" | "danger" | "outline";
+  variant?: "default" | "primary" | "success" | "warning" | "danger" | "outline" | "secondary";
   size?: "sm" | "md";
   dot?: boolean;
 }
@@ -23,21 +23,23 @@ export function Badge({
   ...props
 }: BadgeProps) {
   const variantStyles = {
-    default: "bg-navy-800 text-slate-300 border-slate-700/60",
-    primary: "bg-electric-950 text-electric-300 border-electric-800/60 shadow-glow-sm",
-    success: "bg-emerald-950/80 text-emerald-300 border-emerald-800/60",
-    warning: "bg-amber-950/80 text-amber-300 border-amber-800/60",
-    danger: "bg-rose-950/80 text-rose-300 border-rose-800/60",
-    outline: "bg-transparent text-slate-300 border-slate-700",
+    default: "bg-[#F1F5F9] text-[#334155] border-[#CBD5E1]",
+    secondary: "bg-[#F1F5F9] text-[#475569] border-[#CBD5E1]",
+    primary: "bg-[#F5F3FF] text-[#3B0764] border-[#DDD6FE] font-bold",
+    success: "bg-[#ECFDF5] text-[#047857] border-[#A7F3D0] font-semibold",
+    warning: "bg-[#FFFBEB] text-[#B45309] border-[#FDE68A] font-semibold",
+    danger: "bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA] font-semibold",
+    outline: "bg-transparent text-[#334155] border-[#CBD5E1]",
   };
 
   const dotStyles = {
-    default: "bg-slate-400",
-    primary: "bg-electric-400 animate-pulse",
-    success: "bg-emerald-400",
-    warning: "bg-amber-400",
-    danger: "bg-rose-400",
-    outline: "bg-slate-400",
+    default: "bg-[#64748B]",
+    secondary: "bg-[#64748B]",
+    primary: "bg-[#4C1D95]",
+    success: "bg-[#10B981]",
+    warning: "bg-[#F59E0B]",
+    danger: "bg-[#EF4444]",
+    outline: "bg-[#64748B]",
   };
 
   const sizeStyles = {

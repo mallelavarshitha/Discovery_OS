@@ -162,79 +162,74 @@ export function PatentCheckSection({
   return (
     <div className="space-y-6">
       {/* Top Banner / Agent Control */}
-      <Card accentBorder="blue" className="p-6 bg-navy-900/90 shadow-xl backdrop-blur-md">
+      <Card accentBorder="purple" className="p-6 bg-[#FFFFFF] border border-[#EDE9FE] shadow-sm">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div className="space-y-1.5">
             <div className="flex items-center gap-2">
               <Badge variant="primary" size="sm" dot={isScanning}>
-                {isScanning ? "Prior-Art Semantic Intelligence Scanning..." : "Patent Intelligence & Novelty Agent"}
+                {isScanning ? "Prior-Art Vector Scanning..." : "Patent Intelligence Engine"}
               </Badge>
               {patentChecks.length > 0 && (
-                <span className="text-[11px] font-mono text-emerald-400 flex items-center gap-1">
+                <span className="text-[11px] font-mono text-[#059669] flex items-center gap-1 font-semibold">
                   <CheckCircle2 className="w-3.5 h-3.5" />
-                  {patentChecks.length} Prior-Art Matches Analyzed
+                  {patentChecks.length} Prior-Art Evaluations
                 </span>
               )}
             </div>
-            <h2 className="text-xl font-bold text-white tracking-tight flex items-center gap-2">
-              <FileText className="w-5 h-5 text-electric-400" />
-              Prior-Art Patent Similarity & Novelty Intelligence
+            <h2 className="text-xl font-bold text-[#0F172A] tracking-tight flex items-center gap-2">
+              <FileText className="w-5 h-5 text-[#4C1D95]" />
+              Patent Intelligence & Novelty Verification Radar
             </h2>
-            <p className="text-xs text-slate-300 max-w-2xl leading-relaxed">
-              Compares formulated hypotheses against the project's indexed patent database using vector embeddings, identifying potential prior-art claim overlaps vs novel scientific angles.
+            <p className="text-xs text-[#334155] max-w-2xl leading-relaxed">
+              Cross-references formulated research hypotheses against all collected USPTO and international patent corpora using high-dimensional embeddings to flag potential IP overlaps and highlight novel differentiation angles.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
             {/* Quick Metrics */}
-            <div className="flex items-center gap-3 text-xs font-mono bg-navy-950/80 px-3.5 py-2 rounded-xl border border-slate-800">
+            <div className="flex items-center gap-3 text-xs font-mono bg-[#F8FAFC] px-3.5 py-2 rounded-xl border border-[#E2E8F0]">
               <div className="text-center px-1">
-                <span className="text-slate-500 block text-[10px] uppercase">Checks</span>
-                <span className="text-white font-bold text-sm">{patentChecks.length}</span>
+                <span className="text-[#64748B] block text-[10px] uppercase font-semibold">Checks</span>
+                <span className="text-[#0F172A] font-bold text-sm">{patentChecks.length}</span>
               </div>
-              <div className="h-6 w-px bg-slate-800" />
+              <div className="h-6 w-px bg-[#CBD5E1]" />
               <div className="text-center px-1">
-                <span className="text-slate-500 block text-[10px] uppercase">Novel Angles</span>
-                <span className="text-emerald-400 font-bold text-sm">{novelAnglesCount}</span>
+                <span className="text-[#64748B] block text-[10px] uppercase font-semibold">Novel Angles</span>
+                <span className="text-[#047857] font-bold text-sm">{novelAnglesCount}</span>
               </div>
-              <div className="h-6 w-px bg-slate-800" />
+              <div className="h-6 w-px bg-[#CBD5E1]" />
               <div className="text-center px-1">
-                <span className="text-slate-500 block text-[10px] uppercase">Overlaps</span>
-                <span className="text-amber-400 font-bold text-sm">{potentialOverlapsCount}</span>
-              </div>
-              <div className="h-6 w-px bg-slate-800" />
-              <div className="text-center px-1">
-                <span className="text-slate-500 block text-[10px] uppercase">Avg Sim</span>
-                <span className="text-cyan-400 font-bold text-sm">{avgSimilarity}%</span>
+                <span className="text-[#64748B] block text-[10px] uppercase font-semibold">Overlaps</span>
+                <span className="text-[#B45309] font-bold text-sm">{potentialOverlapsCount}</span>
               </div>
             </div>
 
             <Button
               variant="glow"
               size="md"
-              isLoading={isScanning && !scanningHypoId}
+              isLoading={isScanning}
               onClick={handleScanAll}
               leftIcon={<Sparkles className={`w-4 h-4 ${isScanning ? "animate-spin" : ""}`} />}
             >
-              {patentChecks.length === 0 ? "Scan Patent Landscape" : "Rescan All Hypotheses"}
+              {patentChecks.length === 0 ? "Scan Patent Landscape" : "Rescan Patent Landscape"}
             </Button>
           </div>
         </div>
 
-        {/* Academic & Research Disclaimer Notice */}
-        <div className="mt-5 p-3.5 rounded-xl bg-amber-950/30 border border-amber-800/50 flex items-start gap-3 text-xs text-amber-200/90 leading-relaxed">
-          <Info className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" />
-          <div>
-            <strong className="text-amber-300 font-semibold block text-[11px] uppercase tracking-wider mb-0.5">
-              Academic & Research Novelty Notice (Non-Legal Signal)
+        {/* Disclaimer Callout Box */}
+        <div className="mt-5 p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] flex items-start gap-2.5 text-xs text-[#475569]">
+          <Info className="w-4 h-4 text-[#4C1D95] flex-shrink-0 mt-0.5" />
+          <div className="leading-relaxed">
+            <strong className="text-[#0F172A] font-semibold">
+              Research & Scientific Freedom-to-Operate Indicator:{" "}
             </strong>
             This module computes automated semantic similarity against indexed patent literature to assist researchers in identifying novelty opportunities and differentiation angles. It is an automated research indicator and does <strong>not</strong> constitute formal legal Freedom-to-Operate (FTO) counsel or patent validity opinions.
           </div>
         </div>
 
         {error && (
-          <div className="mt-4 p-3 rounded-lg bg-rose-950/80 border border-rose-800 text-rose-300 text-xs flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-rose-400 flex-shrink-0" />
+          <div className="mt-4 p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-rose-600 flex-shrink-0" />
             <span>{error}</span>
           </div>
         )}
@@ -242,14 +237,14 @@ export function PatentCheckSection({
 
       {/* Empty State */}
       {patentChecks.length === 0 && !isScanning && !loading && (
-        <Card accentBorder="blue" className="p-12 text-center bg-navy-900/60 border-dashed border-slate-800">
+        <Card accentBorder="purple" className="p-12 text-center bg-[#FFFFFF] border-dashed border-[#CBD5E1] shadow-xs">
           <div className="max-w-md mx-auto space-y-4">
-            <div className="w-14 h-14 rounded-2xl bg-electric-600/20 text-electric-400 border border-electric-500/30 flex items-center justify-center mx-auto shadow-glow-sm">
+            <div className="w-14 h-14 rounded-2xl bg-[#F5F3FF] text-[#4C1D95] border border-[#DDD6FE] flex items-center justify-center mx-auto shadow-xs">
               <FileText className="w-7 h-7" />
             </div>
             <div className="space-y-1">
-              <h3 className="text-lg font-bold text-white">No Patent Intelligence Checks Run Yet</h3>
-              <p className="text-xs text-slate-400 leading-relaxed">
+              <h3 className="text-lg font-bold text-[#0F172A]">No Patent Intelligence Checks Run Yet</h3>
+              <p className="text-xs text-[#475569] leading-relaxed">
                 Click "Scan Patent Landscape" to cross-reference your formulated hypotheses against all collected prior-art patents using ChromaDB vector embeddings.
               </p>
             </div>
@@ -271,41 +266,41 @@ export function PatentCheckSection({
           {/* Filter Bar */}
           <div className="flex flex-wrap items-center justify-between gap-3 pb-1">
             <div className="flex items-center gap-2 text-xs font-mono">
-              <span className="text-slate-400">Filter Novelty:</span>
+              <span className="text-[#64748B] font-semibold">Filter Novelty:</span>
               <button
                 onClick={() => setFilterFlag("ALL")}
-                className={`px-2.5 py-1 rounded-lg border transition-all ${
+                className={`px-3 py-1.5 rounded-lg border transition-all font-semibold ${
                   filterFlag === "ALL"
-                    ? "bg-electric-600 text-white border-electric-500"
-                    : "bg-navy-950 text-slate-400 border-slate-800 hover:text-white"
+                    ? "bg-[#4C1D95] text-white border-[#4C1D95] shadow-xs"
+                    : "bg-[#FFFFFF] text-[#475569] border-[#E2E8F0] hover:text-[#0F172A]"
                 }`}
               >
                 All Checks ({patentChecks.length})
               </button>
               <button
                 onClick={() => setFilterFlag("NOVEL_ANGLE")}
-                className={`px-2.5 py-1 rounded-lg border transition-all ${
+                className={`px-3 py-1.5 rounded-lg border transition-all font-semibold ${
                   filterFlag === "NOVEL_ANGLE"
-                    ? "bg-emerald-950 text-emerald-300 border-emerald-700"
-                    : "bg-navy-950 text-slate-400 border-slate-800 hover:text-white"
+                    ? "bg-[#059669] text-white border-[#059669] shadow-xs"
+                    : "bg-[#FFFFFF] text-[#475569] border-[#E2E8F0] hover:text-[#0F172A]"
                 }`}
               >
                 Novel Angles ({novelAnglesCount})
               </button>
               <button
                 onClick={() => setFilterFlag("POTENTIAL_OVERLAP")}
-                className={`px-2.5 py-1 rounded-lg border transition-all ${
+                className={`px-3 py-1.5 rounded-lg border transition-all font-semibold ${
                   filterFlag === "POTENTIAL_OVERLAP"
-                    ? "bg-amber-950 text-amber-300 border-amber-700"
-                    : "bg-navy-950 text-slate-400 border-slate-800 hover:text-white"
+                    ? "bg-[#D97706] text-white border-[#D97706] shadow-xs"
+                    : "bg-[#FFFFFF] text-[#475569] border-[#E2E8F0] hover:text-[#0F172A]"
                 }`}
               >
                 Potential Overlaps ({potentialOverlapsCount})
               </button>
             </div>
 
-            <div className="text-xs font-mono text-emerald-400 flex items-center gap-1.5">
-              <Award className="w-4 h-4 text-emerald-400" />
+            <div className="text-xs font-mono text-[#047857] flex items-center gap-1.5 font-bold">
+              <Award className="w-4 h-4 text-[#059669]" />
               <span>Phase 8 Complete • Discovery Portfolio Synthesized</span>
             </div>
           </div>
@@ -320,24 +315,24 @@ export function PatentCheckSection({
               return (
                 <div
                   key={hypothesis.id}
-                  className="rounded-2xl bg-navy-900/90 border border-slate-800 overflow-hidden shadow-xl"
+                  className="rounded-2xl bg-[#FFFFFF] border border-[#EDE9FE] overflow-hidden shadow-xs transition-all"
                 >
                   {/* Hypothesis Header Bar */}
-                  <div className="p-5 bg-navy-950/90 border-b border-slate-800/80 flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
+                  <div className="p-5 bg-[#F8FAFC] border-b border-[#E2E8F0] flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
                     <div className="space-y-1.5 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-xs font-mono font-bold text-slate-400 bg-navy-900 px-2 py-0.5 rounded-md border border-slate-800">
+                        <span className="text-xs font-mono font-bold text-[#64748B] bg-[#F1F5F9] px-2 py-0.5 rounded-md border border-[#E2E8F0]">
                           HYPOTHESIS #{hIdx + 1}
                         </span>
-                        <span className="text-xs font-mono text-cyan-300 bg-cyan-950/80 border border-cyan-800/60 px-2.5 py-0.5 rounded-full">
+                        <span className="text-xs font-mono text-[#3B0764] bg-[#F5F3FF] border border-[#DDD6FE] px-2.5 py-0.5 rounded-full font-semibold">
                           {hypothesis.testability || "HIGH"} Testability
                         </span>
-                        <span className="text-xs font-mono text-slate-400 bg-slate-900 px-2 py-0.5 rounded-full border border-slate-800">
+                        <span className="text-xs font-mono text-[#64748B] bg-[#F1F5F9] px-2 py-0.5 rounded-full border border-[#CBD5E1]">
                           {checks.length} Prior-Art Matches
                         </span>
                       </div>
 
-                      <p className="text-sm sm:text-base font-semibold text-white leading-relaxed">
+                      <p className="text-sm sm:text-base font-bold text-[#0F172A] leading-relaxed">
                         "{hypothesis.hypothesis_text}"
                       </p>
                     </div>
@@ -348,7 +343,7 @@ export function PatentCheckSection({
                         size="sm"
                         isLoading={isThisHypoScanning}
                         onClick={() => handleScanSingleHypothesis(hypothesis.id)}
-                        leftIcon={<Search className="w-3.5 h-3.5 text-electric-400" />}
+                        leftIcon={<Search className="w-3.5 h-3.5 text-[#4C1D95]" />}
                       >
                         {checks.length === 0 ? "Scan Patents" : "Rescan"}
                       </Button>
@@ -356,9 +351,9 @@ export function PatentCheckSection({
                   </div>
 
                   {/* Matching Prior-Art Patent Cards */}
-                  <div className="p-5 space-y-4 bg-navy-900/40">
+                  <div className="p-5 space-y-4 bg-[#FFFFFF]">
                     {filteredChecks.length === 0 ? (
-                      <div className="py-6 text-center text-xs text-slate-500 font-mono border border-dashed border-slate-800/80 rounded-xl bg-navy-950/30">
+                      <div className="py-6 text-center text-xs text-[#64748B] font-mono border border-dashed border-[#CBD5E1] rounded-xl bg-[#F8FAFC]">
                         {checks.length === 0
                           ? "No patent intelligence check executed for this hypothesis yet."
                           : "No matching patents with current novelty filter."}
@@ -374,14 +369,14 @@ export function PatentCheckSection({
                               key={check.id}
                               className={`p-5 rounded-xl border transition-all relative overflow-hidden ${
                                 isNovel
-                                  ? "bg-navy-950/90 border-emerald-800/50"
-                                  : "bg-navy-950/90 border-amber-800/50"
+                                  ? "bg-[#FFFFFF] border-[#A7F3D0] shadow-xs"
+                                  : "bg-[#FFFFFF] border-[#FDE68A] shadow-xs"
                               }`}
                             >
                               {/* Left Accent Stripe */}
                               <div
                                 className={`absolute left-0 top-0 bottom-0 w-1.5 ${
-                                  isNovel ? "bg-emerald-500" : "bg-amber-500"
+                                  isNovel ? "bg-[#059669]" : "bg-[#D97706]"
                                 }`}
                               />
 
@@ -390,25 +385,25 @@ export function PatentCheckSection({
                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                   <div className="flex flex-wrap items-center gap-2">
                                     {isNovel ? (
-                                      <span className="text-[11px] font-mono text-emerald-300 bg-emerald-950/90 border border-emerald-700/80 px-2.5 py-0.5 rounded-full flex items-center gap-1 font-semibold">
-                                        <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                                      <span className="text-[11px] font-mono text-[#047857] bg-[#ECFDF5] border border-[#A7F3D0] px-2.5 py-0.5 rounded-full flex items-center gap-1 font-semibold">
+                                        <ShieldCheck className="w-3.5 h-3.5 text-[#059669]" />
                                         Novel Angle
                                       </span>
                                     ) : (
-                                      <span className="text-[11px] font-mono text-amber-300 bg-amber-950/90 border border-amber-700/80 px-2.5 py-0.5 rounded-full flex items-center gap-1 font-semibold">
-                                        <ShieldAlert className="w-3.5 h-3.5 text-amber-400" />
+                                      <span className="text-[11px] font-mono text-[#92400E] bg-[#FFFBEB] border border-[#FDE68A] px-2.5 py-0.5 rounded-full flex items-center gap-1 font-semibold">
+                                        <ShieldAlert className="w-3.5 h-3.5 text-[#D97706]" />
                                         Potential Overlap
                                       </span>
                                     )}
 
-                                    <span className="text-xs font-mono text-cyan-300 bg-cyan-950/80 border border-cyan-800/60 px-2.5 py-0.5 rounded-full flex items-center gap-1">
-                                      <Percent className="w-3 h-3 text-cyan-400" />
+                                    <span className="text-xs font-mono text-[#3B0764] bg-[#F5F3FF] border border-[#DDD6FE] px-2.5 py-0.5 rounded-full flex items-center gap-1 font-semibold">
+                                      <Percent className="w-3 h-3 text-[#4C1D95]" />
                                       {simPercent}% Vector Similarity
                                     </span>
                                   </div>
 
-                                  <div className="flex items-center gap-2 text-xs font-mono text-slate-400">
-                                    <span className="bg-navy-900 px-2 py-0.5 rounded border border-slate-800">
+                                  <div className="flex items-center gap-2 text-xs font-mono text-[#64748B]">
+                                    <span className="bg-[#F1F5F9] px-2 py-0.5 rounded border border-[#CBD5E1]">
                                       {check.patent_doi_or_id || "PATENT"}
                                     </span>
                                     {check.patent_published_date && (
@@ -419,7 +414,7 @@ export function PatentCheckSection({
 
                                 {/* Patent Title */}
                                 <div>
-                                  <h4 className="text-sm sm:text-base font-bold text-white leading-snug">
+                                  <h4 className="text-sm sm:text-base font-bold text-[#0F172A] leading-snug">
                                     {check.patent_title}
                                   </h4>
                                 </div>
@@ -428,44 +423,48 @@ export function PatentCheckSection({
                                 <div
                                   className={`p-3.5 rounded-xl border text-xs leading-relaxed space-y-1 ${
                                     isNovel
-                                      ? "bg-emerald-950/30 border-emerald-800/40 text-emerald-100"
-                                      : "bg-amber-950/30 border-amber-800/40 text-amber-100"
+                                      ? "bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46]"
+                                      : "bg-[#FFFBEB] border-[#FDE68A] text-[#92400E]"
                                   }`}
                                 >
-                                  <span className="text-[10px] font-mono uppercase font-bold tracking-wider block opacity-80">
+                                  <span className="text-[10px] font-mono uppercase font-bold tracking-wider block">
                                     AI Novelty Analysis & Differentiation Rationale:
                                   </span>
-                                  <p className="text-slate-200 text-xs sm:text-sm">
+                                  <p className="text-xs sm:text-sm leading-relaxed">
                                     {check.explanation}
                                   </p>
                                 </div>
 
                                 {/* Patent Abstract Snippet */}
                                 {check.patent_abstract && (
-                                  <div className="p-3 rounded-lg bg-navy-900/80 border border-slate-800 text-xs text-slate-300">
-                                    <span className="text-[10px] font-mono text-slate-500 uppercase block mb-1">
-                                      Disclosed Prior Art Abstract / Claims:
-                                    </span>
-                                    <p className="line-clamp-2 text-slate-400 text-xs">
+                                  <div className="p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#334155]">
+                                    <strong className="text-[#64748B] font-mono block text-[10px] uppercase font-semibold">
+                                      Patent Abstract Extract:
+                                    </strong>
+                                    <p className="line-clamp-2 text-[#475569] text-xs mt-0.5">
                                       {check.patent_abstract}
                                     </p>
                                   </div>
                                 )}
 
-                                {/* Bottom Link */}
-                                {check.patent_source_url && (
-                                  <div className="pt-1 flex justify-end">
+                                {/* Card Footer Link */}
+                                <div className="flex items-center justify-between pt-2 border-t border-[#F1F5F9] text-xs">
+                                  <span className="text-[11px] font-mono text-[#64748B]">
+                                    Status: {isNovel ? "Non-infringing Whitespace Angle" : "Prior Art Flagged"}
+                                  </span>
+
+                                  {check.patent_source_url && (
                                     <a
                                       href={check.patent_source_url}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className="text-xs font-mono text-cyan-400 hover:text-cyan-300 flex items-center gap-1 underline underline-offset-2 transition-colors"
+                                      className="text-xs font-bold text-[#4C1D95] hover:text-[#3B0764] flex items-center gap-1 hover:underline transition-colors"
                                     >
-                                      <span>View Patent Record in Source Database</span>
-                                      <ExternalLink className="w-3 h-3" />
+                                      <span>Inspect Patent Document</span>
+                                      <ExternalLink className="w-3.5 h-3.5" />
                                     </a>
-                                  </div>
-                                )}
+                                  )}
+                                </div>
                               </div>
                             </div>
                           );

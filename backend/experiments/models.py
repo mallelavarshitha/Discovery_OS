@@ -74,6 +74,11 @@ class ExperimentDesign(models.Model):
             models.Index(fields=['project', 'estimated_risk']),
             models.Index(fields=['hypothesis']),
         ]
+        permissions = [
+            ('synthesize_protocols', 'Can synthesize automated assay protocols and parameter sweeps'),
+            ('approve_protocol', 'Can sign off and validate laboratory experiment protocol'),
+            ('export_protocol_data', 'Can export experiment protocols to wet-lab equipment'),
+        ]
 
     def __str__(self):
         return f"[{self.estimated_risk}] {self.title[:80]}"

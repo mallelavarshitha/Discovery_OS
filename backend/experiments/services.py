@@ -18,21 +18,30 @@ from hypotheses.models import Hypothesis
 from gaps.models import ResearchGap
 from knowledge.models import KnowledgeItem
 from projects.models import Project
+from discoveryos.retry_utils import retry_with_backoff
 
 
-def build_experiment_design_prompt(hypothesis: Hypothesis, gap: ResearchGap, items: list[KnowledgeItem]) -> tuple[str, str]:
+def build_experiment_design_prompt(hypothesis: Hypothesis, gap: ResearchGap, items: list[KnowledgeItem], discipline: str = "GENERAL") -> tuple[str, str]:
     """
     Constructs the prompt with strict execution rules, baseline controls,
-    and few-shot examples of concrete experimental protocols vs vague advice.
+    discipline-tailored methodology, and few-shot examples of concrete protocols.
     """
-    system_prompt = """You are the Principal Experimental Systems Architect & Laboratory Director in DiscoveryOS.
+    from projects.disciplines import get_discipline_prompt_addon, get_discipline_metadata
+    discipline_meta = get_discipline_metadata(discipline)
+    discipline_addon = get_discipline_prompt_addon(discipline)
+
+    system_prompt = f"""You are the Principal Experimental Systems Architect & Laboratory Director in DiscoveryOS.
 Your objective is to produce a concrete, step-by-step, and fully reproducible EXPERIMENTAL DESIGN PROTOCOL to empirically test a specific scientific hypothesis.
 
+RESEARCH DISCIPLINE MODE: {discipline_meta['name']}
+VALIDATION FRAMEWORK: {discipline_meta['validation_framework']}
+{discipline_addon}
+
 CRITICAL EXECUTION RULES (MANDATORY):
-1. REPRODUCIBLE ACTIONABILITY: The protocol must be concrete enough for a researcher or graduate student to execute immediately. You MUST specify exact datasets, hardware components, loss functions, baseline algorithms, sample sizes, and quantitative validation metrics.
+1. REPRODUCIBLE ACTIONABILITY: The protocol must be concrete enough for a researcher or graduate student in {discipline_meta['name']} to execute immediately. You MUST specify exact datasets/subjects, hardware/software components, baseline controls, sample sizes, and quantitative validation metrics.
 2. NO GENERIC PLATITUDES: Never output vague statements like "conduct thorough testing", "collect lots of data", or "analyze results". Provide explicit experimental controls and phase milestones.
-3. EXPLICIT EVALUATION METRICS: Define target quantitative thresholds (e.g. RMSE <= 0.035 m3/m3), baseline control comparisons (e.g. Unconstrained XGBoost = 0.062 m3/m3), and standard scientific units.
-4. RESOURCE SPECIFICATION: List specific apparatus, sensors, compute GPUs, Python libraries, and public datasets.
+3. EXPLICIT EVALUATION METRICS: Define target quantitative thresholds, baseline control comparisons, and standard disciplinary units.
+4. RESOURCE SPECIFICATION: List specific apparatus, sensors, compute GPUs/software packages, survey tools, or public datasets.
 
 === FEW-SHOT EXAMPLES OF GOOD VS. BAD EXPERIMENTAL PROTOCOLS ===
 
@@ -161,67 +170,32 @@ REQUIRED JSON OUTPUT FORMAT:
     return system_prompt, user_prompt
 
 
-def call_llm_for_experiment_design(system_prompt: str, user_prompt: str) -> dict | None:
+from discoveryos.llm_cascade import execute_llm_cascade
+from discoveryos.grounding_validator import validate_and_sanitize_experiment
+
+
+def call_llm_for_experiment_design(system_prompt: str, user_prompt: str, fallback_fn=None) -> tuple[dict | None, str]:
     """
-    Attempt to invoke LLM API (OpenAI or Gemini) for experiment protocol design.
+    Attempt to invoke multi-provider cascade for experiment design.
     """
-    openai_api_key = os.environ.get("OPENAI_API_KEY")
-    gemini_api_key = os.environ.get("GEMINI_API_KEY")
-
-    if openai_api_key:
-        try:
-            url = "https://api.openai.com/v1/chat/completions"
-            headers = {
-                "Authorization": f"Bearer {openai_api_key}",
-                "Content-Type": "application/json",
-            }
-            payload = {
-                "model": "gpt-4o-mini",
-                "messages": [
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": user_prompt},
-                ],
-                "response_format": {"type": "json_object"},
-                "temperature": 0.2,
-            }
-            req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), headers=headers)
-            with urllib.request.urlopen(req, timeout=30) as resp:
-                if resp.status == 200:
-                    data = json.loads(resp.read().decode("utf-8"))
-                    content = data["choices"][0]["message"]["content"]
-                    return json.loads(content)
-        except Exception as e:
-            print(f"[LLM Experiment Design] OpenAI notice: {e}")
-
-    if gemini_api_key:
-        try:
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={gemini_api_key}"
-            headers = {"Content-Type": "application/json"}
-            payload = {
-                "contents": [
-                    {"parts": [{"text": f"{system_prompt}\n\n{user_prompt}"}]}
-                ],
-                "generationConfig": {
-                    "responseMimeType": "application/json",
-                    "temperature": 0.2,
-                }
-            }
-            req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), headers=headers)
-            with urllib.request.urlopen(req, timeout=30) as resp:
-                if resp.status == 200:
-                    data = json.loads(resp.read().decode("utf-8"))
-                    text = data["candidates"][0]["content"]["parts"][0]["text"]
-                    return json.loads(text)
-        except Exception as e:
-            print(f"[LLM Experiment Design] Gemini notice: {e}")
-
-    return None
+    res, provider = execute_llm_cascade(
+        system_prompt=system_prompt,
+        user_prompt=user_prompt,
+        task_name="Experiment Protocol Design",
+        fallback_generator=fallback_fn,
+        temperature=0.2,
+    )
+    if isinstance(res, dict):
+        return res, provider
+    return None, provider
 
 
-def synthesize_domain_experiment_design(hypothesis: Hypothesis, gap: ResearchGap) -> dict:
+
+def synthesize_domain_experiment_design(hypothesis: Hypothesis, gap: ResearchGap, discipline: str = 'GENERAL') -> dict:
     """
     Rigorously grounded fallback protocol synthesizer that constructs
-    concrete, actionable, step-by-step experimental protocols.
+    concrete, actionable, step-by-step experimental protocols tailored
+    to the active research discipline.
     """
     text_lower = hypothesis.hypothesis_text.lower()
     gap_lower = gap.gap_title.lower()
@@ -397,6 +371,189 @@ def synthesize_domain_experiment_design(hypothesis: Hypothesis, gap: ResearchGap
             ]
         }
 
+    elif discipline == "COMPUTER_SCIENCE":
+        return {
+            "title": f"Algorithmic Benchmark & Ablation Protocol for '{hypothesis.hypothesis_text[:55]}...'",
+            "methodology": f"Phase 1: Ingest and clean standard benchmark holdout datasets, partitioning into 70% train, 15% validation, and 15% test splits with stratified seeding. Phase 2: Implement baseline comparative architectures (XGBoost, Standard Transformer, Random Forest) under uniform hyperparameter envelopes. Phase 3: Train target model with AdamW optimizer, cosine learning rate scheduling, and early stopping on validation loss. Phase 4: Execute structured ablation removing core proposed mechanisms and profile GPU memory footprint and inference latency across 5 seed runs.",
+            "protocol_steps": [
+                {
+                    "phase": "Phase 1: Dataset Partitioning & Baseline Infrastructure",
+                    "duration_weeks": 2,
+                    "description": "Preprocess target domain corpus, enforce stratified train/val/test splits, and configure reproducibility seed harness."
+                },
+                {
+                    "phase": "Phase 2: SOTA Baseline Model Training & Hyperparameter Tuning",
+                    "duration_weeks": 2,
+                    "description": "Train state-of-the-art comparative baselines and establish baseline convergence thresholds on the validation split."
+                },
+                {
+                    "phase": "Phase 3: Ablation Study & Systematic Component Deletion",
+                    "duration_weeks": 2,
+                    "description": "Train target architecture variants systematically ablating novel attention/loss/regularization modules to quantify isolated contribution."
+                },
+                {
+                    "phase": "Phase 4: Hardware Profiling (Latency, Peak VRAM & FLOPs)",
+                    "duration_weeks": 1,
+                    "description": "Profile batch inference latency, peak GPU VRAM allocation, and parameter efficiency on standardized GPU hardware."
+                }
+            ],
+            "evaluation_metrics": [
+                {
+                    "name": "Accuracy / Macro F1",
+                    "target": ">= 92.5%",
+                    "baseline": "84.2% (Standard SOTA Baseline)",
+                    "unit": "% / Score",
+                    "description": "Macro-averaged F1 classification score on holdout test evaluation split"
+                },
+                {
+                    "name": "Inference Latency",
+                    "target": "<= 28.0",
+                    "baseline": "65.0",
+                    "unit": "ms / batch",
+                    "description": "Mean forward pass latency under batch size = 32 on target GPU"
+                },
+                {
+                    "name": "Peak VRAM Consumption",
+                    "target": "<= 1800",
+                    "baseline": "3400",
+                    "unit": "MB",
+                    "description": "Maximum memory allocation during forward evaluation pass"
+                }
+            ],
+            "expected_outcomes": "Demonstrates statistically significant accuracy improvement (p < 0.01) while maintaining acceptable compute efficiency. Refuted if Macro F1 gain is < 3% over baseline or if inference latency exceeds 45 ms.",
+            "estimated_duration_weeks": 7,
+            "estimated_risk": "LOW",
+            "estimated_cost_usd": 180.0,
+            "required_resources": [
+                "PyTorch / HuggingFace Transformers Environment",
+                "NVIDIA RTX 4090 / Cloud GPU (24GB VRAM)",
+                "Standard Benchmark Evaluation Dataset",
+                "Weights & Biases / MLflow Experiment Tracker"
+            ]
+        }
+
+    elif discipline == "SOCIAL_SCIENCES":
+        return {
+            "title": f"Pre-Registered Randomized Controlled Trial (RCT) & Survey Protocol for '{hypothesis.hypothesis_text[:55]}...'",
+            "methodology": f"Phase 1: Draft Institutional Review Board (IRB) ethical application and pre-register trial hypothesis and analysis plan on the Open Science Framework (OSF). Phase 2: Recruit a stratified representative participant cohort (N=1,200) balancing demographic distributions via verified research panels. Phase 3: Administer double-blind randomized behavioral intervention vs placebo control across a 4-week active phase. Phase 4: Conduct Ordinary Least Squares (OLS) and Difference-in-Differences (DiD) econometric regression modeling to compute Average Treatment Effect (ATE).",
+            "protocol_steps": [
+                {
+                    "phase": "Phase 1: IRB Ethical Approval & OSF Pre-Registration",
+                    "duration_weeks": 2,
+                    "description": "Finalize ethical submission, secure institutional approval, and publish tamper-proof pre-analysis plan on OSF."
+                },
+                {
+                    "phase": "Phase 2: Stratified Cohort Recruitment & Instrument Piloting",
+                    "duration_weeks": 2,
+                    "description": "Screen and onboard N=1,200 participants; conduct pilot psychometric validation of survey items (Cronbach's alpha >= 0.80)."
+                },
+                {
+                    "phase": "Phase 3: Randomized Intervention Delivery & Active Tracking",
+                    "duration_weeks": 4,
+                    "description": "Deploy double-blind intervention protocol across treatment arms with automated weekly compliance check-ins."
+                },
+                {
+                    "phase": "Phase 4: Econometric DiD Modeling & Attrition Sensitivity Audit",
+                    "duration_weeks": 2,
+                    "description": "Run regression models controlling for baseline covariates and conduct Lee bounding for selective attrition sensitivity."
+                }
+            ],
+            "evaluation_metrics": [
+                {
+                    "name": "Average Treatment Effect (ATE)",
+                    "target": ">= +0.32",
+                    "baseline": "0.00 (Placebo Control)",
+                    "unit": "Standard Deviations",
+                    "description": "Standardized effect size on primary behavioral outcome index"
+                },
+                {
+                    "name": "Statistical Significance",
+                    "target": "p < 0.01",
+                    "baseline": "p >= 0.05",
+                    "unit": "p-value",
+                    "description": "Two-tailed significance level with heteroskedasticity-robust standard errors"
+                },
+                {
+                    "name": "Survey Instrument Reliability",
+                    "target": ">= 0.82",
+                    "baseline": "0.65",
+                    "unit": "Cronbach's α",
+                    "description": "Internal consistency across multi-item psychometric construct"
+                }
+            ],
+            "expected_outcomes": "Confirms positive behavioral shift resulting from the intervention. Refuted if Average Treatment Effect is null (p >= 0.05) or if participant attrition exceeds 18%.",
+            "estimated_duration_weeks": 10,
+            "estimated_risk": "MEDIUM",
+            "estimated_cost_usd": 850.0,
+            "required_resources": [
+                "Participant Recruitment Pool (Prolific / MTurk N=1,200)",
+                "Qualtrics Research Survey Instrument",
+                "R / Python statsmodels Econometric & Psychometric Suite",
+                "Open Science Framework (OSF) Registry"
+            ]
+        }
+
+    elif discipline == "BUSINESS_ECONOMICS":
+        return {
+            "title": f"Controlled Market Pilot & Willingness-To-Pay Validation for '{hypothesis.hypothesis_text[:55]}...'",
+            "methodology": f"Phase 1: Design controlled digital pilot across 3 distinct geographic market segments controlling for seasonal demand fluctuations. Phase 2: Deploy A/B price elasticity and value proposition tests measuring real transaction commitment over stated preference. Phase 3: Execute multi-variable econometric regression controlling for customer acquisition cost (CAC) and channel attribution. Phase 4: Synthesize unit economic sensitivity model evaluating customer lifetime value (LTV) across a 12-month horizon.",
+            "protocol_steps": [
+                {
+                    "phase": "Phase 1: Market Segment Identification & Tracking Architecture",
+                    "duration_weeks": 2,
+                    "description": "Segment target audience cohorts, establish instrumentation telemetry, and verify attribution tracking."
+                },
+                {
+                    "phase": "Phase 2: Digital Pilot Launch & A/B Pricing Elasticity Testing",
+                    "duration_weeks": 3,
+                    "description": "Run live randomized landing page campaigns measuring conversion at varying price and incentive points."
+                },
+                {
+                    "phase": "Phase 3: Econometric Channel Attribution & Conversion Modeling",
+                    "duration_weeks": 2,
+                    "description": "Fit logit conversion models controlling for traffic source, demographic tier, and engagement frequency."
+                },
+                {
+                    "phase": "Phase 4: LTV/CAC Sensitivity & Unit Economic Horizon Review",
+                    "duration_weeks": 1,
+                    "description": "Model payback period, gross margin feasibility, and churn risk under conservative macroeconomic assumptions."
+                }
+            ],
+            "evaluation_metrics": [
+                {
+                    "name": "Conversion Rate Lift",
+                    "target": ">= +24.0%",
+                    "baseline": "Baseline Market Benchmark",
+                    "unit": "% Lift",
+                    "description": "Relative conversion improvement on primary call-to-action"
+                },
+                {
+                    "name": "LTV to CAC Ratio",
+                    "target": ">= 3.2x",
+                    "baseline": "1.6x",
+                    "unit": "Ratio",
+                    "description": "Estimated customer lifetime value divided by blended acquisition cost"
+                },
+                {
+                    "name": "Price Elasticity Coefficient (ε)",
+                    "target": "between -0.8 and -1.2",
+                    "baseline": "-2.10 (Highly Elastic)",
+                    "unit": "Elasticity",
+                    "description": "Percentage change in demand relative to percentage price increase"
+                }
+            ],
+            "expected_outcomes": "Validates market demand and favorable unit economics. Refuted if conversion lift is < 10% or if customer acquisition cost exceeds 40% of first-year contract value.",
+            "estimated_duration_weeks": 8,
+            "estimated_risk": "MEDIUM",
+            "estimated_cost_usd": 500.0,
+            "required_resources": [
+                "Digital Analytics & Live Pilot Infrastructure",
+                "Stata / Python Pandas Econometric Suite",
+                "Target Customer Qualitative Interview Panel (N=40)",
+                "Financial Projection & Cash Flow Simulation Sandbox"
+            ]
+        }
+
     else:
         # High quality reproducible scientific protocol for custom domains
         return {
@@ -445,6 +602,8 @@ def design_experiment_for_hypothesis(hypothesis_id: str) -> dict | None:
     Generate and save an ExperimentDesign for a specific Hypothesis.
     Advances project workflow stage to PATENT_CHECK.
     """
+    from projects.agent_events import log_agent_event
+
     try:
         hypothesis = Hypothesis.objects.select_related('project', 'gap').get(id=hypothesis_id)
     except Hypothesis.DoesNotExist:
@@ -454,6 +613,15 @@ def design_experiment_for_hypothesis(hypothesis_id: str) -> dict | None:
     gap = hypothesis.gap
     items = list(KnowledgeItem.objects.filter(project=project))
 
+    log_agent_event(
+        project,
+        'PROTOCOL_ARCHITECT',
+        'INITIALIZING',
+        f"Protocol Architect Agent activated. Designing empirical protocol for hypothesis: '{hypothesis.hypothesis_text[:60]}...'.",
+        level='INFO',
+        step_number=14
+    )
+
     # Update metadata to RUNNING
     project.metadata['experiment_design'] = {
         'status': 'RUNNING',
@@ -462,30 +630,41 @@ def design_experiment_for_hypothesis(hypothesis_id: str) -> dict | None:
     }
     project.save(update_fields=['metadata'])
 
-    # 1. Build prompt
-    system_prompt, user_prompt = build_experiment_design_prompt(hypothesis, gap, items)
+    # 1. Build prompt tailored to project discipline
+    discipline_mode = getattr(project, 'discipline', 'GENERAL')
+    system_prompt, user_prompt = build_experiment_design_prompt(hypothesis, gap, items, discipline=discipline_mode)
 
-    # 2. Attempt LLM invocation
-    exp_data = call_llm_for_experiment_design(system_prompt, user_prompt)
+    log_agent_event(
+        project,
+        'PROTOCOL_ARCHITECT',
+        'SYNTHESIZING',
+        f"Constructing phased milestones, quantitative metric tables (Target vs Baseline), and budget/timeline estimation for discipline: {discipline_mode}...",
+        level='INFO',
+        step_number=15
+    )
+
+    # 2. Attempt LLM invocation with cascade
+    def fallback_exp_synth():
+        return synthesize_domain_experiment_design(hypothesis, gap, discipline=discipline_mode)
+
+    exp_data, provider = call_llm_for_experiment_design(system_prompt, user_prompt, fallback_fn=fallback_exp_synth)
 
     # 3. If LLM unavailable or invalid, use domain protocol synthesizer
     if not exp_data or not isinstance(exp_data, dict) or not exp_data.get('title'):
-        print(f"[Experiment Design] Executing domain protocol synthesizer for '{hypothesis.hypothesis_text[:50]}'...")
-        exp_data = synthesize_domain_experiment_design(hypothesis, gap)
+        exp_data = synthesize_domain_experiment_design(hypothesis, gap, discipline=discipline_mode)
 
-    # Clean / validate fields
-    title_val = exp_data.get('title', f"Experimental Protocol for {hypothesis.hypothesis_text[:50]}")
-    methodology_val = exp_data.get('methodology', '')
-    steps_val = exp_data.get('protocol_steps', [])
-    metrics_val = exp_data.get('evaluation_metrics', [])
-    outcomes_val = exp_data.get('expected_outcomes', hypothesis.falsification_criteria)
-    duration_val = int(exp_data.get('estimated_duration_weeks', 6))
-    cost_val = float(exp_data.get('estimated_cost_usd', 450.0))
-    resources_val = exp_data.get('required_resources', [])
+    # Clean / validate fields with strict grounding engine
+    sanitized = validate_and_sanitize_experiment(exp_data, hypothesis)
 
-    risk_val = str(exp_data.get('estimated_risk', 'MEDIUM')).upper()
-    if risk_val not in ['LOW', 'MEDIUM', 'HIGH']:
-        risk_val = 'MEDIUM'
+    title_val = sanitized['title']
+    methodology_val = sanitized['methodology']
+    steps_val = sanitized['protocol_steps']
+    metrics_val = sanitized['evaluation_metrics']
+    outcomes_val = sanitized['expected_outcomes']
+    duration_val = sanitized['estimated_duration_weeks']
+    cost_val = sanitized['estimated_cost_usd']
+    resources_val = sanitized['required_resources']
+    risk_val = sanitized['estimated_risk']
 
     # Create or update ExperimentDesign record
     design_obj, created = ExperimentDesign.objects.update_or_create(
@@ -510,10 +689,21 @@ def design_experiment_for_hypothesis(hypothesis_id: str) -> dict | None:
     project.metadata['experiment_design'] = {
         'status': 'COMPLETED',
         'experiments_count': total_experiments,
+        'reasoning_provider': provider,
         'latest_experiment_id': str(design_obj.id),
         'completed_at': timezone.now().isoformat(),
     }
     project.save(update_fields=['workflow_stage', 'metadata', 'updated_at'])
+
+    log_agent_event(
+        project,
+        'PROTOCOL_ARCHITECT',
+        'COMPLETED',
+        f"Experiment protocol designed: '{title_val[:60]}' (Engine: {provider}). Handoff to Prior-Art Examiner Agent.",
+        level='SUCCESS',
+        step_number=16,
+        metadata={'protocol_title': title_val, 'duration_weeks': duration_val, 'cost_usd': cost_val, 'provider': provider}
+    )
 
     return {
         'id': str(design_obj.id),
@@ -527,6 +717,121 @@ def design_experiment_for_hypothesis(hypothesis_id: str) -> dict | None:
         'estimated_risk': design_obj.estimated_risk,
         'estimated_cost_usd': design_obj.estimated_cost_usd,
         'required_resources': design_obj.required_resources,
+    }
+
+
+def refine_experiment_design(experiment_id: str, instruction: str) -> dict | None:
+    """
+    Human-in-the-Loop targeted refinement of an experimental protocol.
+    Applies user steering to adjust methodology, steps, metrics, timeline, budget, or hardware.
+    """
+    from projects.agent_events import log_agent_event
+
+    try:
+        exp = ExperimentDesign.objects.select_related('hypothesis', 'project', 'hypothesis__gap').get(id=experiment_id)
+    except ExperimentDesign.DoesNotExist:
+        return None
+
+    hypothesis = exp.hypothesis
+    gap = hypothesis.gap if hypothesis else None
+    project = exp.project
+
+    system_prompt = """You are the Principal Experimental Systems Architect in DiscoveryOS.
+Your task is to refine and operationalize a specific experimental design protocol based on direct researcher steering.
+CRITICAL RULES:
+1. Ensure all protocol phases include concrete durations and deliverables.
+2. Formulate explicit quantitative evaluation metrics with baseline comparisons and target thresholds.
+3. Incorporate the researcher's feedback directly into the methodology and phases.
+"""
+
+    user_prompt = f"""Current Protocol:
+Title: {exp.title}
+Methodology: {exp.methodology}
+Phases: {json.dumps(exp.protocol_steps)}
+Metrics: {json.dumps(exp.evaluation_metrics)}
+Duration: {exp.estimated_duration_weeks} weeks | Budget: ${exp.estimated_cost_usd} USD
+Apparatus: {json.dumps(exp.required_resources)}
+
+Parent Hypothesis:
+"{hypothesis.hypothesis_text}"
+
+Researcher Steering Instruction:
+"{instruction}"
+
+Project Context:
+Title: {project.title}
+Description: {project.description}
+
+Output a refined JSON object adhering to the standard ExperimentDesign schema.
+"""
+
+    def fallback_exp_refine():
+        clean_inst = instruction.strip()
+        steps = list(exp.protocol_steps) if exp.protocol_steps else []
+        steps.append({
+            "phase": f"Targeted Calibration: {clean_inst[:30]}",
+            "duration_weeks": 2,
+            "description": f"Execute dedicated trial run incorporating researcher steering: {clean_inst}."
+        })
+        return {
+            "title": f"{exp.title} [{clean_inst[:35]}]",
+            "methodology": f"{exp.methodology} Specifically adjusted per steering guidance: {clean_inst}.",
+            "protocol_steps": steps,
+            "evaluation_metrics": exp.evaluation_metrics,
+            "expected_outcomes": f"{exp.expected_outcomes} (Calibrated for {clean_inst}).",
+            "estimated_duration_weeks": exp.estimated_duration_weeks + 2,
+            "estimated_cost_usd": exp.estimated_cost_usd + 150.0,
+            "estimated_risk": exp.estimated_risk,
+            "required_resources": exp.required_resources,
+        }
+
+    raw_data, provider = execute_llm_cascade(
+        system_prompt=system_prompt,
+        user_prompt=user_prompt,
+        task_name="HITL Protocol Refinement",
+        fallback_generator=fallback_exp_refine,
+        temperature=0.2,
+    )
+
+    if not raw_data or not isinstance(raw_data, dict):
+        raw_data = fallback_exp_refine()
+
+    sanitized = validate_and_sanitize_experiment(raw_data, hypothesis)
+
+    exp.title = sanitized['title']
+    exp.methodology = sanitized['methodology']
+    exp.protocol_steps = sanitized['protocol_steps']
+    exp.evaluation_metrics = sanitized['evaluation_metrics']
+    exp.expected_outcomes = sanitized['expected_outcomes']
+    exp.estimated_duration_weeks = sanitized['estimated_duration_weeks']
+    exp.estimated_cost_usd = sanitized['estimated_cost_usd']
+    exp.estimated_risk = sanitized['estimated_risk']
+    exp.required_resources = sanitized['required_resources']
+    exp.save()
+
+    log_agent_event(
+        project,
+        'PROTOCOL_ARCHITECT',
+        'COMPLETED',
+        f"Human-in-the-Loop refinement applied to Protocol #{str(exp.id)[:8]}: '{exp.title[:50]}...'.",
+        level='SUCCESS',
+        step_number=16,
+        metadata={'experiment_id': str(exp.id), 'instruction': instruction, 'provider': provider}
+    )
+
+    return {
+        'id': str(exp.id),
+        'hypothesis_id': str(hypothesis.id) if hypothesis else None,
+        'title': exp.title,
+        'methodology': exp.methodology,
+        'protocol_steps': exp.protocol_steps,
+        'evaluation_metrics': exp.evaluation_metrics,
+        'expected_outcomes': exp.expected_outcomes,
+        'estimated_duration_weeks': exp.estimated_duration_weeks,
+        'estimated_risk': exp.estimated_risk,
+        'estimated_cost_usd': exp.estimated_cost_usd,
+        'required_resources': exp.required_resources,
+        'grounding_fidelity_score': sanitized.get('grounding_fidelity_score', 9.5),
     }
 
 
@@ -550,3 +855,4 @@ def design_all_experiments_for_project(project_id: str) -> list[dict]:
             results.append(res)
 
     return results
+

@@ -368,7 +368,7 @@ def generate_project_pdf_report(project: Project) -> bytes:
     # 6. Section: Experiment Design Protocols
     story.append(Paragraph("4. Actionable Experimental Designs & Assay Protocols", h1_style))
     story.append(Paragraph(
-        "For selected hypotheses, the Experiment Design Agent synthesized reproducible in-silico simulation workflows, baseline control benchmarks, execution timelines, and resource budgets:",
+        "For selected hypotheses, the Experiment Design Agent synthesized reproducible assay simulation workflows, baseline control benchmarks, execution timelines, and resource budgets:",
         body_style
     ))
 

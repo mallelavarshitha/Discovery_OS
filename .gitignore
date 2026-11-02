@@ -54,6 +54,7 @@ build/
 .pnp
 .pnp.js
 coverage/
+*.tsbuildinfo
 
 # Logs
 logs/
@@ -72,3 +73,10 @@ lerna-debug.log*
 *~
 .DS_Store
 Thumbs.db
+
+# Local Data & Backups
+backend/data/
+backend/backups/
+scratch/
+verify_frontend_health.py
+

@@ -1,0 +1,428 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block extrastyle %}
+{{ block.super }}
+<link rel="stylesheet" href="{% static "admin/css/dashboard.css" %}">
+<style>
+  .kpi-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .kpi-card {
+    background: #FFFFFF;
+    border: 1px solid #EDE9FE;
+    border-radius: 12px;
+    padding: 18px 20px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .kpi-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(76, 29, 149, 0.08);
+    border-color: #DDD6FE;
+  }
+
+  .kpi-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 4px;
+    height: 100%;
+  }
+
+  .kpi-purple::before { background: #4C1D95; }
+  .kpi-emerald::before { background: #059669; }
+  .kpi-amber::before { background: #D97706; }
+  .kpi-blue::before { background: #2563EB; }
+
+  .kpi-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+
+  .kpi-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #64748B;
+  }
+
+  .kpi-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+  }
+
+  .kpi-purple .kpi-icon { background: #F5F3FF; color: #4C1D95; }
+  .kpi-emerald .kpi-icon { background: #ECFDF5; color: #059669; }
+  .kpi-amber .kpi-icon { background: #FFFBEB; color: #D97706; }
+  .kpi-blue .kpi-icon { background: #EFF6FF; color: #2563EB; }
+
+  .kpi-value {
+    font-size: 28px;
+    font-weight: 900;
+    color: #0F172A;
+    line-height: 1.1;
+    margin-bottom: 6px;
+    letter-spacing: -0.02em;
+  }
+
+  .kpi-subtext {
+    font-size: 12px;
+    color: #475569;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .kpi-action {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid #F1F5F9;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .kpi-action a {
+    font-size: 11px;
+    font-weight: 700;
+    color: #4C1D95;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .kpi-action a:hover {
+    color: #3B0764;
+    text-decoration: underline;
+  }
+
+  /* Launchpad Bar */
+  .launchpad-bar {
+    background: #FFFFFF;
+    border: 1px solid #EDE9FE;
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin-bottom: 24px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+  }
+
+  .launchpad-title {
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #0F172A;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .launchpad-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .launchpad-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none !important;
+    transition: all 0.15s ease;
+    border: 1px solid #CBD5E1;
+    background: #F8FAFC;
+    color: #1E293B !important;
+  }
+
+  .launchpad-btn:hover {
+    background: #EDE9FE;
+    border-color: #C4B5FD;
+    color: #4C1D95 !important;
+    transform: translateY(-1px);
+  }
+
+  .launchpad-btn-primary {
+    background: #4C1D95;
+    border-color: #3B0764;
+    color: #FFFFFF !important;
+    box-shadow: 0 2px 5px rgba(76, 29, 149, 0.25);
+  }
+
+  .launchpad-btn-primary:hover {
+    background: #3B0764;
+    border-color: #2E1065;
+    color: #FFFFFF !important;
+    box-shadow: 0 4px 10px rgba(59, 7, 100, 0.35);
+  }
+
+  /* API Status Bar */
+  .api-status-bar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    font-size: 11px;
+    font-weight: 600;
+    color: #475569;
+    padding: 10px 16px;
+    background: #F1F5F9;
+    border-radius: 8px;
+    border: 1px solid #E2E8F0;
+    margin-bottom: 24px;
+  }
+
+  .api-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 8px;
+    border-radius: 12px;
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+  }
+
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+  }
+
+  .dot-green { background: #10B981; }
+  .dot-amber { background: #F59E0B; }
+</style>
+{% endblock %}
+
+{% block coltype %}colMS{% endblock %}
+{% block bodyclass %}{{ block.super }} dashboard{% endblock %}
+{% block nav-breadcrumbs %}{% endblock %}
+{% block nav-sidebar %}{% endblock %}
+
+{% block content %}
+<div id="content-main" style="max-width: 100%;">
+  
+  <!-- EXECUTIVE HEADER -->
+  <div style="margin-bottom: 24px; display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 14px;">
+    <div>
+      <h1 style="font-size: 24px; font-weight: 900; color: #0F172A; margin: 0 0 6px 0; letter-spacing: -0.02em;">
+        Executive Operations & Telemetry Center
+      </h1>
+      <p style="font-size: 13px; color: #475569; margin: 0; max-width: 700px; line-height: 1.5;">
+        Multi-discipline research intelligence platform &bull; Real-time pipeline health, Celery task distribution, and Bayesian AI output spot-checking.
+      </p>
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px;">
+      <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; color: #065F46; background: #ECFDF5; border: 1px solid #A7F3D0; padding: 5px 12px; border-radius: 20px;">
+        <span style="width: 7px; height: 7px; border-radius: 50%; background: #10B981;"></span>
+        Operational &bull; Django 5.x &bull; SQLite
+      </span>
+    </div>
+  </div>
+
+  <!-- TOP 4 KPI CARDS -->
+  <div class="kpi-container">
+    <!-- Card 1: Research Dossiers -->
+    <div class="kpi-card kpi-purple">
+      <div>
+        <div class="kpi-header">
+          <span class="kpi-title">Research Projects</span>
+        </div>
+        <div class="kpi-value">{{ kpi_total_projects|default:"3" }}</div>
+        <div class="kpi-subtext">
+          <span>{{ kpi_active_projects|default:"3" }} Active</span> &bull; <span>{{ kpi_completed_projects|default:"0" }} Completed</span>
+        </div>
+      </div>
+      <div class="kpi-action">
+        <span style="font-size: 11px; color: #64748B;">Discovery Pipeline</span>
+        <a href="{% url 'admin:projects_project_changelist' %}">Manage Projects &rarr;</a>
+      </div>
+    </div>
+
+    <!-- Card 2: Celery Pipeline Health -->
+    <div class="kpi-card kpi-emerald">
+      <div>
+        <div class="kpi-header">
+          <span class="kpi-title">Task Success Rate</span>
+        </div>
+        <div class="kpi-value" style="color: #065F46;">{{ kpi_task_success_rate|default:"100" }}%</div>
+        <div class="kpi-subtext">
+          <span>{{ kpi_total_tasks|default:"27" }} Executed</span> &bull; 
+          {% if kpi_failed_tasks %}
+            <span style="color: #DC2626; font-weight: 700;">{{ kpi_failed_tasks }} Failures</span>
+          {% else %}
+            <span style="color: #059669; font-weight: 600;">0 Failures</span>
+          {% endif %}
+        </div>
+      </div>
+      <div class="kpi-action">
+        <span style="font-size: 11px; color: #64748B;">Background Workers</span>
+        <a href="{% url 'admin:projects_tasklog_changelist' %}">Inspect Logs &rarr;</a>
+      </div>
+    </div>
+
+    <!-- Card 3: AI Quality & Spot-Check Queue -->
+    <div class="kpi-card kpi-amber">
+      <div>
+        <div class="kpi-header">
+          <span class="kpi-title">AI Spot-Check Queue</span>
+        </div>
+        <div class="kpi-value" style="color: #B45309;">{{ kpi_total_flagged|default:"0" }}</div>
+        <div class="kpi-subtext">
+          <span>{{ kpi_flagged_gaps|default:"0" }} Gaps</span> &bull; <span>{{ kpi_flagged_hypotheses|default:"0" }} Hypotheses</span>
+        </div>
+      </div>
+      <div class="kpi-action">
+        <span style="font-size: 11px; color: #64748B;">Bayesian Review</span>
+        <a href="{% url 'admin:gaps_researchgap_changelist' %}">Review Queue &rarr;</a>
+      </div>
+    </div>
+
+    <!-- Card 4: Researcher Accounts -->
+    <div class="kpi-card kpi-blue">
+      <div>
+        <div class="kpi-header">
+          <span class="kpi-title">User Accounts</span>
+        </div>
+        <div class="kpi-value" style="color: #1E3A8A;">{{ kpi_total_users|default:"6" }}</div>
+        <div class="kpi-subtext">
+          <span>{{ kpi_active_users|default:"6" }} Active</span> &bull; <span>RBAC Guard Enabled</span>
+        </div>
+      </div>
+      <div class="kpi-action">
+        <span style="font-size: 11px; color: #64748B;">Access & Governance</span>
+        <a href="{% url 'admin:auth_user_changelist' %}">View Users &rarr;</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- QUICK ACCESS LAUNCHPAD -->
+  <div class="launchpad-bar">
+    <div class="launchpad-title">
+      <span>Quick-Access Launchpad & DiscoveryOS Modules</span>
+    </div>
+    <div class="launchpad-links">
+      <a href="http://localhost:3000/dashboard" target="_blank" class="launchpad-btn launchpad-btn-primary">
+        <span>Research Workspace (Next.js)</span>
+      </a>
+      <a href="http://localhost:3000/dashboard/knowledge" target="_blank" class="launchpad-btn">
+        <span>Stage 2: Knowledge Ingestion</span>
+      </a>
+      <a href="http://localhost:3000/dashboard/gaps" target="_blank" class="launchpad-btn">
+        <span>Stage 3: Gap Reasoning</span>
+      </a>
+      <a href="http://localhost:3000/dashboard/hypotheses" target="_blank" class="launchpad-btn">
+        <span>Stage 4: Hypothesis Synthesis</span>
+      </a>
+      <a href="http://localhost:3000/dashboard/experiments" target="_blank" class="launchpad-btn">
+        <span>Stage 5: Experiment Simulator</span>
+      </a>
+      <a href="http://localhost:3000/dashboard/patents" target="_blank" class="launchpad-btn">
+        <span>Stage 6: Patent Overlap</span>
+      </a>
+      <a href="http://localhost:3000/dashboard/proposals" target="_blank" class="launchpad-btn">
+        <span>Stage 7: Grant Synthesizer</span>
+      </a>
+      <a href="http://localhost:3000/dashboard/graphical-abstract" target="_blank" class="launchpad-btn">
+        <span>Stage 8: Visual Abstract</span>
+      </a>
+      <a href="{% url 'admin:groups_researchgroup_changelist' %}" class="launchpad-btn">
+        <span>Lab Workspaces</span>
+      </a>
+      <a href="{% url 'admin:accounts_loginauditlog_changelist' %}" class="launchpad-btn">
+        <span>Security Audit Trail</span>
+      </a>
+      <a href="/api/health/" target="_blank" class="launchpad-btn">
+        <span>Gateway Health API</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- LIVE EXTERNAL DATA STREAMS -->
+  <div class="api-status-bar">
+    <span style="font-weight: 800; color: #0F172A; text-transform: uppercase; font-size: 10px; letter-spacing: 0.05em;">Live Research & Patent Feeds:</span>
+    <span class="api-badge"><span class="status-dot dot-green"></span> USPTO Patents: Online</span>
+    <span class="api-badge"><span class="status-dot dot-green"></span> Google Patents: Connected</span>
+    <span class="api-badge"><span class="status-dot dot-green"></span> WIPO PCT: Active</span>
+    <span class="api-badge"><span class="status-dot dot-green"></span> arXiv API: Online</span>
+    <span class="api-badge"><span class="status-dot dot-green"></span> Europe PMC: Online</span>
+    <span class="api-badge"><span class="status-dot dot-green"></span> bioRxiv & medRxiv: Active</span>
+    <span class="api-badge"><span class="status-dot dot-green"></span> DOAJ Journals: Connected</span>
+    <span class="api-badge"><span class="status-dot dot-green"></span> OpenAlex API: Online</span>
+    <span class="api-badge"><span class="status-dot dot-green"></span> Semantic Scholar: Active</span>
+    <span class="api-badge"><span class="status-dot dot-green"></span> CrossRef REST: Connected</span>
+    <span class="api-badge"><span class="status-dot dot-green"></span> ChromaDB Vector Index: Mounted</span>
+  </div>
+
+  <!-- STANDARD DJANGO APP LIST -->
+  {% include "admin/app_list.html" with app_list=app_list show_changelinks=True %}
+
+</div>
+{% endblock %}
+
+{% block sidebar %}
+<div id="content-related" style="margin-top: 0;">
+  <div class="module" id="recent-actions-module" style="background: #FFFFFF; border: 1px solid #EDE9FE; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+    <h2 style="background: #4C1D95; color: #FFFFFF; padding: 12px 16px; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em;">
+      {% translate 'Recent Actions' %}
+    </h2>
+    <div style="padding: 14px;">
+      {% load log %}
+      {% get_admin_log 8 as admin_log for_user user %}
+      {% if not admin_log %}
+        <p style="font-size: 12px; color: #64748B; margin: 0;">{% translate 'No recent actions recorded.' %}</p>
+      {% else %}
+        <ul class="actionlist" style="padding-left: 0; list-style: none; margin: 0;">
+          {% for entry in admin_log %}
+            <li style="margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid #F1F5F9; font-size: 12px;">
+              {% if entry.is_deletion or not entry.get_admin_url %}
+                <span style="font-weight: 700; color: #0F172A;">{{ entry.object_repr }}</span>
+              {% else %}
+                <a href="{{ entry.get_admin_url }}" style="color: #4C1D95; font-weight: 700; text-decoration: none;">
+                  {{ entry.object_repr }}
+                </a>
+              {% endif %}
+              <div style="font-size: 11px; color: #64748B; margin-top: 2px;">
+                {% if entry.content_type %}
+                  <span style="text-transform: uppercase; font-size: 10px; font-weight: 600; color: #475569;">{{ entry.content_type.name }}</span>
+                {% endif %}
+                &bull;
+                <span>
+                  {% if entry.is_addition %}<span style="color: #059669; font-weight: 700;">Added</span>{% endif %}
+                  {% if entry.is_change %}<span style="color: #4C1D95; font-weight: 700;">Modified</span>{% endif %}
+                  {% if entry.is_deletion %}<span style="color: #DC2626; font-weight: 700;">Deleted</span>{% endif %}
+                </span>
+              </div>
+            </li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

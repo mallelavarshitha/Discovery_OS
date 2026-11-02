@@ -24,24 +24,37 @@ def analyze_gaps_task(project_id: str) -> dict:
     }
 
 
+import socket
+
+def is_celery_broker_available(host='127.0.0.1', port=6379, timeout=0.1) -> bool:
+    """Fast non-blocking check for local/cloud Celery broker availability."""
+    try:
+        with socket.create_connection((host, port), timeout=timeout):
+            return True
+    except (socket.timeout, ConnectionRefusedError, OSError):
+        return False
+
+
 def dispatch_gap_analysis(project_id: str) -> dict:
     """
     Dispatch gap analysis task. Checks Celery/Redis connection and falls back
     to a background worker thread if Celery/Redis is not running in local dev.
     """
-    try:
-        from discoveryos.celery import app
-        # Quick ping test to Redis with short timeout
-        conn = app.connection(timeout=0.3)
-        conn.ensure_connection(max_retries=1)
-        res = analyze_gaps_task.delay(project_id)
-        return {'mode': 'celery', 'task_id': str(res.id)}
-    except Exception as e:
-        logger.info(f"[Gap Dispatcher] Celery unavailable ({e}). Running in background worker thread.")
-        thread = threading.Thread(
-            target=analyze_research_gaps_for_project,
-            args=(project_id,),
-            daemon=True
-        )
-        thread.start()
-        return {'mode': 'thread', 'status': 'dispatched'}
+    if is_celery_broker_available():
+        try:
+            from discoveryos.celery import app
+            res = analyze_gaps_task.delay(project_id)
+            return {'mode': 'celery', 'task_id': str(res.id), 'status': 'dispatched'}
+        except Exception as e:
+            logger.info(f"[Gap Dispatcher] Celery dispatch note ({e}). Falling back to worker thread.")
+
+    # High-speed background thread fallback
+    logger.info("[Gap Dispatcher] Running gap reasoning in background worker thread.")
+    thread = threading.Thread(
+        target=analyze_research_gaps_for_project,
+        args=(project_id,),
+        daemon=True
+    )
+    thread.start()
+    return {'mode': 'thread', 'status': 'dispatched'}
+

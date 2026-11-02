@@ -37,11 +37,14 @@ import { GapAnalysisSection } from "@/components/gaps/GapAnalysisSection";
 import { HypothesisGenerationSection } from "@/components/hypotheses/HypothesisGenerationSection";
 import { ExperimentDesignSection } from "@/components/experiments/ExperimentDesignSection";
 import { PatentCheckSection } from "@/components/patents/PatentCheckSection";
+import { DisciplineBadge } from "@/components/common/DisciplineBadge";
 
 interface ProjectDetail {
   id: string;
   title: string;
   description: string;
+  discipline?: string;
+  discipline_display?: string;
   workflow_stage: string;
   workflow_stage_display: string;
   owner_username: string;
@@ -189,8 +192,8 @@ export default function ProjectDetailPage() {
   if (loading) {
     return (
       <div className="min-h-[400px] flex flex-col items-center justify-center space-y-3">
-        <RefreshCw className="w-6 h-6 animate-spin text-electric-400" />
-        <p className="text-xs text-slate-400 font-mono">Loading Project Workspace...</p>
+        <RefreshCw className="w-6 h-6 animate-spin text-[#4C1D95]" />
+        <p className="text-xs text-[#475569] font-mono font-medium">Loading Project Workspace...</p>
       </div>
     );
   }
@@ -203,11 +206,11 @@ export default function ProjectDetailPage() {
             Back to Dashboard
           </Button>
         </Link>
-        <div className="p-6 rounded-xl bg-rose-950/60 border border-rose-800 text-rose-300 text-sm flex items-start gap-3">
-          <AlertCircle className="w-5 h-5 flex-shrink-0 text-rose-400" />
+        <div className="p-6 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] text-sm flex items-start gap-3">
+          <AlertCircle className="w-5 h-5 flex-shrink-0 text-[#DC2626]" />
           <div>
-            <h4 className="font-bold">Error loading project</h4>
-            <p className="text-xs text-rose-400 mt-1">{error || "Project not found."}</p>
+            <h4 className="font-bold text-[#991B1B]">Error loading project</h4>
+            <p className="text-xs text-[#B91C1C] mt-1">{error || "Project not found."}</p>
           </div>
         </div>
       </div>
@@ -220,30 +223,41 @@ export default function ProjectDetailPage() {
   const activeStageIndex = STAGES.findIndex((s) => s.key === activeStageObj.key);
 
   return (
-    <div className="space-y-8 animate-fade-in">
+    <div className="space-y-8 animate-fade-in text-[#0F172A]">
       {/* Top Breadcrumb & Actions */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-2 border-b border-slate-800/80">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-3 border-b border-[#EDE9FE]">
         <div className="space-y-1">
-          <div className="flex items-center gap-2 text-xs text-slate-400 font-mono">
-            <Link href="/dashboard" className="hover:text-slate-200 transition-colors">
+          <div className="flex items-center gap-2 text-xs text-[#64748B] font-mono">
+            <Link href="/dashboard" className="hover:text-[#1E1B4B] transition-colors font-medium">
               Dashboard
             </Link>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-600" />
-            <span className="text-slate-200 truncate max-w-[200px]">{project.title}</span>
+            <ChevronRight className="w-3.5 h-3.5 text-[#94A3B8]" />
+            <span className="text-[#1E1B4B] font-semibold truncate max-w-[200px]">{project.title}</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-            {project.title}
-          </h1>
-          <div className="flex items-center gap-3 text-xs text-slate-400 pt-0.5">
-            <span className="flex items-center gap-1">
-              <User className="w-3.5 h-3.5 text-slate-500" />
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1E1B4B] tracking-tight">
+              {project.title}
+            </h1>
+            <DisciplineBadge discipline={project.discipline} size="md" />
+          </div>
+          <div className="flex items-center gap-3 text-xs text-[#64748B] pt-0.5">
+            <span className="flex items-center gap-1 font-medium text-[#334155]">
+              <User className="w-3.5 h-3.5 text-[#4C1D95]" />
               <span>{project.owner_username}</span>
             </span>
             <span>•</span>
             <span className="flex items-center gap-1 font-mono">
-              <Calendar className="w-3.5 h-3.5 text-slate-500" />
+              <Calendar className="w-3.5 h-3.5 text-[#64748B]" />
               <span>{new Date(project.created_at).toLocaleDateString()}</span>
             </span>
+            {project.discipline_display && (
+              <>
+                <span>•</span>
+                <span className="text-[#4C1D95] font-semibold">
+                  Discipline: {project.discipline_display}
+                </span>
+              </>
+            )}
           </div>
         </div>
 
@@ -253,10 +267,30 @@ export default function ProjectDetailPage() {
             size="sm"
             isLoading={downloadingReport}
             onClick={handleDownloadReport}
-            leftIcon={<Download className="w-4 h-4 text-cyan-400" />}
+            leftIcon={<Download className="w-4 h-4 text-[#4C1D95]" />}
           >
             Download Dossier (PDF)
           </Button>
+
+          <Link href="/dashboard/proposals">
+            <Button
+              variant="outline"
+              size="sm"
+              leftIcon={<Award className="w-4 h-4 text-[#4C1D95]" />}
+            >
+              Grant Proposals
+            </Button>
+          </Link>
+
+          <Link href="/dashboard/graphical-abstract">
+            <Button
+              variant="outline"
+              size="sm"
+              leftIcon={<Layers className="w-4 h-4 text-[#4C1D95]" />}
+            >
+              Visual Abstract
+            </Button>
+          </Link>
 
           <Link href="/dashboard">
             <Button variant="secondary" size="sm" leftIcon={<ArrowLeft className="w-4 h-4" />}>
@@ -279,11 +313,19 @@ export default function ProjectDetailPage() {
       </div>
 
       {/* Project Description Card */}
-      <Card accentBorder="blue" className="p-5 bg-navy-900/80">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
-          Initiative Overview & Abstract
-        </h3>
-        <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
+      <Card accentBorder="purple" className="p-5 bg-[#FFFFFF] border-[#EDE9FE] shadow-xs">
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-2">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-[#64748B]">
+            Initiative Overview & Abstract
+          </h3>
+          {project.discipline_display && (
+            <span className="text-[11px] font-mono text-[#4C1D95] bg-[#F5F3FF] border border-[#DDD6FE] px-2.5 py-0.5 rounded-full inline-flex items-center gap-1.5 self-start font-medium">
+              <Sparkles className="w-3 h-3 text-[#4C1D95]" />
+              <span>Multi-Discipline Engine: {project.discipline_display}</span>
+            </span>
+          )}
+        </div>
+        <p className="text-xs sm:text-sm text-[#334155] leading-relaxed">
           {project.description || "No description provided for this project."}
         </p>
       </Card>
@@ -291,23 +333,23 @@ export default function ProjectDetailPage() {
       {/* Horizontal Stepper (8 / 7 Stages) */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-[#64748B]">
             Workflow Lifecycle & Stage Progression
           </h3>
-          <span className="text-xs font-mono text-electric-400">
+          <span className="text-xs font-mono text-[#4C1D95] font-bold">
             Stage {currentStageIndex + 1} of {STAGES.length}: {project.workflow_stage_display}
           </span>
         </div>
 
         {/* Stepper Track */}
-        <div className="p-4 sm:p-6 rounded-2xl bg-navy-900/90 border border-slate-800 shadow-xl backdrop-blur-md overflow-x-auto">
+        <div className="p-4 sm:p-6 rounded-2xl bg-[#FFFFFF] border border-[#EDE9FE] shadow-xs overflow-x-auto">
           <div className="flex items-center justify-between min-w-[720px] relative">
             {/* Connecting background line */}
-            <div className="absolute top-4 left-6 right-6 h-[2px] bg-slate-800 -z-0" />
+            <div className="absolute top-4 left-6 right-6 h-[2px] bg-[#EDE9FE] -z-0" />
 
             {/* Connecting active progress line */}
             <div
-              className="absolute top-4 left-6 h-[2px] bg-gradient-to-r from-emerald-500 via-electric-500 to-electric-400 -z-0 transition-all duration-500"
+              className="absolute top-4 left-6 h-[2px] bg-gradient-to-r from-[#10B981] via-[#4C1D95] to-[#4C1D95] -z-0 transition-all duration-500"
               style={{
                 width: `${(currentStageIndex / (STAGES.length - 1)) * 100}%`,
               }}
@@ -328,11 +370,11 @@ export default function ProjectDetailPage() {
                   <div
                     className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs transition-all duration-300 ${
                       isPast
-                        ? "bg-emerald-600 text-white border-2 border-emerald-400 shadow-md"
+                        ? "bg-[#10B981] text-white border-2 border-[#059669] shadow-xs"
                         : isCurrent
-                        ? "bg-electric-600 text-white border-2 border-electric-300 shadow-glow animate-pulse"
-                        : "bg-navy-950 text-slate-500 border-2 border-slate-700"
-                    } ${isSelected ? "ring-2 ring-electric-400 ring-offset-2 ring-offset-navy-950" : ""}`}
+                        ? "bg-[#4C1D95] text-white border-2 border-[#3B0764] shadow-xs animate-pulse"
+                        : "bg-[#F8FAFC] text-[#94A3B8] border-2 border-[#CBD5E1]"
+                    } ${isSelected ? "ring-2 ring-[#4C1D95] ring-offset-2 ring-offset-white" : ""}`}
                   >
                     {isPast ? <CheckCircle2 className="w-4 h-4" /> : <span>{stg.step}</span>}
                   </div>
@@ -341,10 +383,10 @@ export default function ProjectDetailPage() {
                   <span
                     className={`text-[11px] font-medium mt-2 max-w-[90px] leading-tight transition-colors ${
                       isCurrent
-                        ? "text-electric-300 font-bold"
+                        ? "text-[#4C1D95] font-bold"
                         : isPast
-                        ? "text-slate-300"
-                        : "text-slate-500"
+                        ? "text-[#1E1B4B] font-medium"
+                        : "text-[#94A3B8]"
                     }`}
                   >
                     {stg.label}
@@ -353,11 +395,11 @@ export default function ProjectDetailPage() {
                   {/* Status Indicator Pill */}
                   <span className="text-[9px] font-mono mt-0.5">
                     {isCurrent ? (
-                      <span className="text-electric-400 font-semibold">Active</span>
+                      <span className="text-[#4C1D95] font-bold">Active</span>
                     ) : isPast ? (
-                      <span className="text-emerald-400">Done</span>
+                      <span className="text-[#059669] font-medium">Done</span>
                     ) : (
-                      <span className="text-slate-600">Pending</span>
+                      <span className="text-[#94A3B8]">Pending</span>
                     )}
                   </span>
                 </button>
@@ -405,9 +447,9 @@ export default function ProjectDetailPage() {
         ) : activeTabKey === "COMPLETED" ? (
           /* Stage 7: Completed Discovery Portfolio Dossier */
           <div className="space-y-6">
-            <Card accentBorder="blue" className="p-8 bg-navy-900/90 shadow-2xl border-emerald-800/60">
+            <Card accentBorder="emerald" className="p-8 bg-[#FFFFFF] shadow-sm border border-[#A7F3D0]">
               <div className="max-w-3xl mx-auto space-y-6 text-center">
-                <div className="w-16 h-16 rounded-3xl bg-emerald-950 border border-emerald-600 text-emerald-400 flex items-center justify-center mx-auto shadow-glow">
+                <div className="w-16 h-16 rounded-3xl bg-[#ECFDF5] border border-[#A7F3D0] text-[#059669] flex items-center justify-center mx-auto shadow-xs">
                   <Award className="w-8 h-8" />
                 </div>
 
@@ -415,10 +457,10 @@ export default function ProjectDetailPage() {
                   <Badge variant="success" size="md">
                     Discovery Portfolio Complete & Verified
                   </Badge>
-                  <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+                  <h2 className="text-2xl sm:text-3xl font-extrabold text-[#1E1B4B] tracking-tight">
                     Scientific Discovery Brief Ready for Publication & Deployment
                   </h2>
-                  <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-xl mx-auto">
+                  <p className="text-xs sm:text-sm text-[#334155] leading-relaxed max-w-xl mx-auto">
                     All 6 scientific discovery phases (Literature Ingestion, Gap Reasoning, Falsifiable Hypotheses, Assay Protocols, and Prior-Art Patent Intelligence) have been executed with 100% deterministic lineage traceability.
                   </p>
                 </div>
@@ -437,8 +479,8 @@ export default function ProjectDetailPage() {
                 </div>
 
                 {/* Lineage Summary Banner */}
-                <div className="p-4 rounded-xl bg-navy-950/80 border border-slate-800 text-xs font-mono text-slate-300 flex flex-wrap items-center justify-center gap-2">
-                  <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#EDE9FE] text-xs font-mono text-[#334155] flex flex-wrap items-center justify-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-[#059669]" />
                   <span>Deterministic Traceability Chain Certified • PDF Formatted with DiscoveryOS Print Styles</span>
                 </div>
               </div>
@@ -467,7 +509,7 @@ export default function ProjectDetailPage() {
                 >
                   Stage {activeStageObj.step}: {activeStageObj.label}
                 </Badge>
-                <span className="text-xs text-slate-400 font-mono">
+                <span className="text-xs text-[#64748B] font-mono">
                   {activeStageIndex === currentStageIndex
                     ? "Current In-Progress Stage"
                     : activeStageIndex < currentStageIndex
@@ -476,28 +518,28 @@ export default function ProjectDetailPage() {
                 </span>
               </div>
 
-              <span className="text-xs font-mono text-slate-500">Phase Engine Hook</span>
+              <span className="text-xs font-mono text-[#94A3B8]">Phase Engine Hook</span>
             </div>
 
-            <Card accentBorder="blue" className="p-8 bg-navy-900/60">
+            <Card accentBorder="purple" className="p-8 bg-[#FFFFFF] border border-[#EDE9FE] shadow-xs">
               <div className="flex flex-col items-center justify-center text-center py-6 space-y-4 max-w-md mx-auto">
                 <div
                   className={`p-4 rounded-2xl border ${
                     activeStageIndex === currentStageIndex
-                      ? "bg-electric-600/20 text-electric-400 border-electric-500/30 shadow-glow-sm"
+                      ? "bg-[#F5F3FF] text-[#4C1D95] border-[#DDD6FE] shadow-xs"
                       : activeStageIndex < currentStageIndex
-                      ? "bg-emerald-950/40 text-emerald-400 border-emerald-800/40"
-                      : "bg-navy-950 text-slate-600 border-slate-800"
+                      ? "bg-[#ECFDF5] text-[#059669] border-[#A7F3D0]"
+                      : "bg-[#F8FAFC] text-[#94A3B8] border-[#E2E8F0]"
                   }`}
                 >
                   {activeStageObj.icon}
                 </div>
 
                 <div className="space-y-1">
-                  <h3 className="text-lg font-bold text-white">
+                  <h3 className="text-lg font-bold text-[#1E1B4B]">
                     {activeStageObj.label}
                   </h3>
-                  <p className="text-xs text-slate-400 leading-relaxed">
+                  <p className="text-xs text-[#475569] leading-relaxed">
                     {activeStageObj.description}
                   </p>
                 </div>
@@ -507,7 +549,7 @@ export default function ProjectDetailPage() {
                     variant="outline"
                     size="sm"
                     onClick={() => setSelectedStageTab("KNOWLEDGE_COLLECTION")}
-                    leftIcon={<BookOpen className="w-4 h-4 text-electric-400" />}
+                    leftIcon={<BookOpen className="w-4 h-4 text-[#4C1D95]" />}
                   >
                     View Ingested Knowledge Base
                   </Button>

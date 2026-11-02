@@ -3,7 +3,7 @@
 import React from "react";
 import { GitPullRequestDraft, Sparkles, AlertTriangle, ArrowRight, Zap } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/Card";
+import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 
 export default function ResearchGapsPage() {
@@ -26,10 +26,10 @@ export default function ResearchGapsPage() {
 
   return (
     <div className="space-y-6 animate-fade-in">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-2 border-b border-slate-800/80">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-2 border-b border-[#EDE9FE]">
         <div>
-          <h1 className="text-2xl font-bold text-white tracking-tight">Research Gaps & Contradictions</h1>
-          <p className="text-xs sm:text-sm text-slate-400">
+          <h1 className="text-2xl font-bold text-[#0F172A] tracking-tight">Research Gaps & Contradictions</h1>
+          <p className="text-xs sm:text-sm text-[#475569]">
             AI-extracted knowledge voids, unproven assumptions, and literature conflicts.
           </p>
         </div>
@@ -40,29 +40,29 @@ export default function ResearchGapsPage() {
 
       <div className="space-y-4">
         {gaps.map((gap, idx) => (
-          <Card key={idx} accentBorder="blue" hoverEffect className="p-6">
+          <Card key={idx} accentBorder="purple" hoverEffect className="p-6 bg-[#FFFFFF] border border-[#EDE9FE] shadow-xs">
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <Badge variant="warning" size="sm" dot>
                   {gap.domain}
                 </Badge>
-                <span className="text-xs font-mono text-electric-400 font-semibold">
+                <span className="text-xs font-mono text-[#4C1D95] font-semibold">
                   AI Confidence: {gap.confidence}
                 </span>
               </div>
 
-              <h3 className="font-bold text-base text-white">{gap.title}</h3>
+              <h3 className="font-bold text-base text-[#0F172A]">{gap.title}</h3>
 
-              <div className="p-3.5 rounded-lg bg-navy-900 border border-slate-800 text-xs text-slate-300 space-y-1">
-                <span className="font-semibold text-amber-400 flex items-center gap-1.5">
+              <div className="p-3.5 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] text-xs text-[#92400E] space-y-1">
+                <span className="font-semibold text-[#B45309] flex items-center gap-1.5">
                   <AlertTriangle className="w-3.5 h-3.5" /> Detected Literature Tension:
                 </span>
-                <p className="leading-relaxed">{gap.contradiction}</p>
+                <p className="leading-relaxed text-[#78350F]">{gap.contradiction}</p>
               </div>
 
-              <div className="flex items-center justify-between pt-2 border-t border-slate-800/80">
-                <span className="text-xs text-slate-400 font-mono">
-                  Impact: <strong className="text-white">{gap.impact}</strong>
+              <div className="flex items-center justify-between pt-2 border-t border-[#F1F5F9]">
+                <span className="text-xs text-[#475569] font-mono">
+                  Impact: <strong className="text-[#0F172A]">{gap.impact}</strong>
                 </span>
                 <Button variant="outline" size="sm" rightIcon={<ArrowRight className="w-3.5 h-3.5" />}>
                   Formulate Hypothesis on Gap

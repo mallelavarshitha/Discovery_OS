@@ -9,7 +9,7 @@ function cn(...inputs: (string | undefined | null | false)[]) {
 }
 
 export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
-  accentBorder?: boolean | "blue" | "glow" | "none";
+  accentBorder?: boolean | "blue" | "glow" | "none" | "purple" | "emerald" | "amber" | "rose" | "walnut" | string;
   hoverEffect?: boolean;
 }
 
@@ -17,25 +17,38 @@ export const Card = React.forwardRef<HTMLDivElement, CardProps>(
   (
     {
       className,
-      accentBorder = true,
+      accentBorder = false,
       hoverEffect = false,
       children,
       ...props
     },
     ref
   ) => {
+    const accentClass =
+      accentBorder === true || accentBorder === "purple" || accentBorder === "blue"
+        ? "border-l-[3.5px] border-l-[#4C1D95]"
+        : accentBorder === "glow"
+        ? "border-l-[3.5px] border-l-[#4C1D95] shadow-glow-sm"
+        : accentBorder === "emerald"
+        ? "border-l-[3.5px] border-l-[#10B981]"
+        : accentBorder === "amber"
+        ? "border-l-[3.5px] border-l-[#F59E0B]"
+        : accentBorder === "rose"
+        ? "border-l-[3.5px] border-l-[#EF4444]"
+        : accentBorder === "walnut"
+        ? "border-l-[3.5px] border-l-[#92400E]"
+        : typeof accentBorder === "string" && accentBorder !== "none"
+        ? `border-l-[3.5px] border-l-${accentBorder}-500`
+        : "";
+
     return (
       <div
         ref={ref}
         className={cn(
-          "rounded-xl bg-navy-850/90 border border-slate-800/80 text-slate-100 shadow-xl backdrop-blur-md transition-all duration-200",
-          accentBorder === true || accentBorder === "blue"
-            ? "border-l-[3px] border-l-electric-500"
-            : accentBorder === "glow"
-            ? "border-l-[3px] border-l-electric-400 shadow-glow-sm"
-            : "",
+          "rounded-xl bg-[#FFFFFF] border border-[#EDE9FE] text-[#0F172A] shadow-xs transition-all duration-200",
+          accentClass,
           hoverEffect
-            ? "hover:border-slate-700 hover:border-l-electric-400 hover:shadow-glow-sm hover:translate-y-[-1px]"
+            ? "hover:border-[#DDD6FE] hover:shadow-sm hover:translate-y-[-1px]"
             : "",
           className
         )}
@@ -49,15 +62,24 @@ export const Card = React.forwardRef<HTMLDivElement, CardProps>(
 
 Card.displayName = "Card";
 
+export interface CardHeaderProps extends React.HTMLAttributes<HTMLDivElement> {
+  title?: string;
+  subtitle?: string;
+}
+
 export const CardHeader = React.forwardRef<
   HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement>
->(({ className, ...props }, ref) => (
+  CardHeaderProps
+>(({ className, title, subtitle, children, ...props }, ref) => (
   <div
     ref={ref}
     className={cn("flex flex-col space-y-1.5 p-6 pb-3", className)}
     {...props}
-  />
+  >
+    {title && <CardTitle>{title}</CardTitle>}
+    {subtitle && <CardDescription>{subtitle}</CardDescription>}
+    {children}
+  </div>
 ));
 CardHeader.displayName = "CardHeader";
 
@@ -68,7 +90,7 @@ export const CardTitle = React.forwardRef<
   <h3
     ref={ref}
     className={cn(
-      "text-lg font-bold leading-none tracking-tight text-white",
+      "text-lg font-bold leading-none tracking-tight text-[#0F172A]",
       className
     )}
     {...props}
@@ -82,7 +104,7 @@ export const CardDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <p
     ref={ref}
-    className={cn("text-xs text-slate-400 leading-relaxed", className)}
+    className={cn("text-xs text-[#475569] leading-relaxed", className)}
     {...props}
   />
 ));
@@ -92,7 +114,7 @@ export const CardContent = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
 >(({ className, ...props }, ref) => (
-  <div ref={ref} className={cn("p-6 pt-3", className)} {...props} />
+  <div ref={ref} className={cn("p-6 pt-3 text-[#334155]", className)} {...props} />
 ));
 CardContent.displayName = "CardContent";
 
@@ -103,7 +125,7 @@ export const CardFooter = React.forwardRef<
   <div
     ref={ref}
     className={cn(
-      "flex items-center p-6 pt-0 border-t border-slate-800/50 mt-4",
+      "flex items-center p-6 pt-0 border-t border-[#EDE9FE] mt-4",
       className
     )}
     {...props}
