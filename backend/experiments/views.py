@@ -1,6 +1,7 @@
 from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
+from projects.permissions import IsOwnerOrAdmin
 from .models import ExperimentDesign
 from .serializers import ExperimentDesignSerializer
 from .services import refine_experiment_design
@@ -11,13 +12,18 @@ class ExperimentDesignViewSet(viewsets.ModelViewSet):
     API endpoint for listing, editing (PATCH/PUT), deleting, and AI-refining experimental protocols.
     """
     serializer_class = ExperimentDesignSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, IsOwnerOrAdmin]
 
     def get_queryset(self):
         user = self.request.user
+        project_id = self.request.query_params.get('project') or self.request.query_params.get('project_id')
         if user.is_staff or user.is_superuser:
-            return ExperimentDesign.objects.all()
-        return ExperimentDesign.objects.filter(project__owner=user)
+            qs = ExperimentDesign.objects.all()
+        else:
+            qs = ExperimentDesign.objects.filter(project__owner=user)
+        if project_id:
+            qs = qs.filter(project_id=project_id)
+        return qs
 
     @action(detail=True, methods=['post'], url_path='refine')
     def refine(self, request, pk=None):

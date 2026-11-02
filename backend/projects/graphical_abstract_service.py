@@ -20,6 +20,28 @@ from patents.models import PatentCheck
 from discoveryos.llm_cascade import execute_llm_cascade
 
 
+
+def clean_headline(text: str, max_len: int = 50) -> str:
+    """Format clean, punchy headline fitting publication graphical cards."""
+    if not text:
+        return ""
+    text = re.sub(r'\s+', ' ', text).strip()
+    if len(text) <= max_len:
+        return text
+    truncated = text[:max_len].rsplit(' ', 1)[0]
+    return truncated + "..."
+
+
+def clean_summary(text: str, max_len: int = 145) -> str:
+    """Format concise 1-2 sentence narrative summary for publication abstracts."""
+    if not text:
+        return ""
+    text = re.sub(r'\s+', ' ', text).strip()
+    if len(text) <= max_len:
+        return text
+    truncated = text[:max_len].rsplit(' ', 1)[0]
+    return truncated + "..."
+
 def get_project_branches(project: Project) -> List[Dict[str, Any]]:
     """
     Lists all complete 1-to-1 scientific lineage branches in a project.
@@ -89,6 +111,24 @@ def build_graphical_abstract(
     if not selected_hypo:
         # Fallback if no hypotheses exist yet
         return build_empty_placeholder_abstract(project, layout, theme)
+
+    # Check if user has saved custom graphical abstract for this branch
+    custom_saved = project.metadata.get("graphical_abstract") if isinstance(project.metadata, dict) else None
+    if (
+        custom_saved
+        and isinstance(custom_saved, dict)
+        and custom_saved.get("selected_branch_id") == str(selected_hypo.id)
+        and custom_saved.get("nodes")
+        and len(custom_saved.get("nodes")) == 5
+    ):
+        custom_saved["branches"] = branches
+        custom_saved["selected_branch_id"] = str(selected_hypo.id)
+        custom_saved["selected_branch_index"] = next((b["index"] for b in branches if b["id"] == str(selected_hypo.id)), 1)
+        if layout:
+            custom_saved["layout"] = layout.upper()
+        if theme:
+            custom_saved["theme"] = theme.upper()
+        return custom_saved
 
     # 3. Pull Coherent Connected Assets for this Exact Branch
     gap = getattr(selected_hypo, 'gap', None)
@@ -226,8 +266,9 @@ def build_graphical_abstract(
             "step": 1,
             "category": "PROBLEM",
             "badge": "Stage 1 & 3 • Scientific Bottleneck",
-            "title": gap_headline,
-            "description": gap_desc,
+            "title": clean_headline(gap_headline, 48),
+            "description": clean_summary(gap_desc, 135),
+            "full_description": gap_desc,
             "highlight": gap_highlight,
             "tag": gap_tag,
             "icon": "AlertTriangle",
@@ -237,8 +278,9 @@ def build_graphical_abstract(
             "step": 2,
             "category": "EVIDENCE",
             "badge": "Stage 2 & 6 • Prior Art Foundation",
-            "title": evidence_headline,
-            "description": evidence_desc,
+            "title": clean_headline(evidence_headline, 48),
+            "description": clean_summary(evidence_desc, 135),
+            "full_description": evidence_desc,
             "highlight": evidence_highlight,
             "tag": evidence_tag,
             "icon": "BookOpen",
@@ -248,8 +290,9 @@ def build_graphical_abstract(
             "step": 3,
             "category": "MECHANISM",
             "badge": "Stage 4 • Novel Mechanistic Engine",
-            "title": hypo_headline,
-            "description": hypo_desc,
+            "title": clean_headline(hypo_headline, 48),
+            "description": clean_summary(hypo_desc, 135),
+            "full_description": hypo_desc,
             "highlight": hypo_highlight,
             "tag": hypo_tag,
             "icon": "Sparkles",
@@ -259,8 +302,9 @@ def build_graphical_abstract(
             "step": 4,
             "category": "PROTOCOL",
             "badge": "Stage 5 • Experimental Validation",
-            "title": exp_headline,
-            "description": exp_desc,
+            "title": clean_headline(exp_headline, 48),
+            "description": clean_summary(exp_desc, 135),
+            "full_description": exp_desc,
             "highlight": exp_highlight,
             "tag": exp_tag,
             "icon": "FlaskConical",
@@ -270,8 +314,9 @@ def build_graphical_abstract(
             "step": 5,
             "category": "IMPACT",
             "badge": "Outcome • Validated Scientific Deliverable",
-            "title": impact_headline,
-            "description": impact_desc,
+            "title": clean_headline(impact_headline, 48),
+            "description": clean_summary(impact_desc, 135),
+            "full_description": impact_desc,
             "highlight": impact_highlight,
             "tag": impact_tag,
             "icon": "Award",
@@ -341,6 +386,12 @@ def save_custom_graphical_abstract(project_id: str, abstract_data: Dict[str, Any
         project = Project.objects.get(id=project_id)
     except Project.DoesNotExist:
         raise ValueError(f"Project with ID {project_id} does not exist.")
+
+    if not abstract_data.get("nodes"):
+        if isinstance(project.metadata, dict) and "graphical_abstract" in project.metadata:
+            del project.metadata["graphical_abstract"]
+            project.save(update_fields=["metadata"])
+        return {"status": "reset"}
 
     abstract_data["updated_at"] = timezone.now().isoformat()
     project.metadata["graphical_abstract"] = abstract_data

@@ -1,6 +1,7 @@
 from rest_framework import viewsets, permissions, status
 from rest_framework.views import APIView
 from rest_framework.response import Response
+from projects.permissions import IsOwnerOrAdmin
 from .models import KnowledgeItem
 from .serializers import KnowledgeItemSerializer
 from .graph_service import build_knowledge_graph
@@ -12,7 +13,7 @@ class KnowledgeItemViewSet(viewsets.ModelViewSet):
     API endpoint for managing literature and patent knowledge items with strict user isolation.
     """
     serializer_class = KnowledgeItemSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, IsOwnerOrAdmin]
 
     def get_queryset(self):
         user = self.request.user

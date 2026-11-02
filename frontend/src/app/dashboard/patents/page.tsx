@@ -132,13 +132,6 @@ export default function PatentsPage() {
     }
   };
 
-  const loadExample = (title: string, desc: string) => {
-    setIdeaTitle(title);
-    setIdeaDescription(desc);
-    setVerifyError(null);
-    setVerifyResult(null);
-  };
-
   const filteredChecks = patentChecks.filter((c) => {
     const matchesFilter = filterFlag === "ALL" || c.overlap_flag === filterFlag;
     const matchesSearch =
@@ -171,7 +164,7 @@ export default function PatentsPage() {
             Patent Intelligence & Prior-Art Novelty Radar
           </h1>
           <p className="text-xs sm:text-sm text-[#475569]">
-            Federated live searches across USPTO, Google Patents, and WIPO PCT databases to verify whether ideas are patented.
+            Verify whether research ideas and hypotheses have prior-art overlap across patent registries.
           </p>
         </div>
 
@@ -272,48 +265,8 @@ export default function PatentsPage() {
                 />
               </div>
 
-              {/* Quick Preset Buttons & Submit Button */}
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                  <span className="text-[#64748B] text-[11px] font-semibold mr-1">Quick Presets:</span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      loadExample(
-                        "Self-Calibrating Dual-Frequency Impedance Soil Sensor",
-                        "Sub-GHz wireless sensor apparatus decoupling moisture from salinity using high-frequency RF impedance ratio without core extraction."
-                      )
-                    }
-                    className="text-[11px] font-mono bg-[#F1F5F9] hover:bg-[#EDE9FE] hover:text-[#4C1D95] text-[#475569] px-2.5 py-1 rounded border border-[#CBD5E1] transition-colors"
-                  >
-                    Soil RF Sensor
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      loadExample(
-                        "Physics-Informed Neural Operator for Aquifer Depletion",
-                        "Incorporates 1D Richards partial differential equation mass-conservation loss directly into neural architectures for groundwater forecasting."
-                      )
-                    }
-                    className="text-[11px] font-mono bg-[#F1F5F9] hover:bg-[#EDE9FE] hover:text-[#4C1D95] text-[#475569] px-2.5 py-1 rounded border border-[#CBD5E1] transition-colors"
-                  >
-                    Physics Neural Net
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      loadExample(
-                        "Sub-GHz Passive Backscatter Sensor Powered by Soil Fuel Cells",
-                        "Battery-less underground wireless telemetry using ambient microbial fuel cell energy harvesting."
-                      )
-                    }
-                    className="text-[11px] font-mono bg-[#F1F5F9] hover:bg-[#EDE9FE] hover:text-[#4C1D95] text-[#475569] px-2.5 py-1 rounded border border-[#CBD5E1] transition-colors"
-                  >
-                    Microbial Fuel Cell
-                  </button>
-                </div>
-
+              {/* Submit Button */}
+              <div className="flex items-center justify-end pt-1">
                 <Button
                   type="submit"
                   variant="primary"

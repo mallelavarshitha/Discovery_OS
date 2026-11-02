@@ -9,6 +9,7 @@ from .serializers import ProjectSerializer
 from knowledge.models import KnowledgeItem
 from knowledge.serializers import KnowledgeItemSerializer
 from knowledge.tasks import dispatch_knowledge_collection
+from .permissions import IsOwnerOrAdmin
 
 
 class ProjectViewSet(viewsets.ModelViewSet):
@@ -17,7 +18,7 @@ class ProjectViewSet(viewsets.ModelViewSet):
     and triggering automated knowledge collection.
     """
     serializer_class = ProjectSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, IsOwnerOrAdmin]
 
     def get_queryset(self):
         if getattr(self, 'swagger_fake_view', False):
@@ -685,12 +686,19 @@ class GlobalSearchView(APIView):
             }, status=status.HTTP_200_OK)
 
         user = request.user
+        is_admin = user.is_staff or user.is_superuser
 
         # 1. Projects
-        projs = Project.objects.filter(
-            Q(owner=user) | Q(owner__is_staff=True),
-            Q(title__icontains=query) | Q(description__icontains=query)
-        )[:6]
+        if is_admin:
+            projs_qs = Project.objects.filter(
+                Q(title__icontains=query) | Q(description__icontains=query)
+            )
+        else:
+            projs_qs = Project.objects.filter(
+                Q(owner=user),
+                Q(title__icontains=query) | Q(description__icontains=query)
+            )
+        projs = projs_qs[:6]
         projects_data = [
             {
                 "id": str(p.id),
@@ -704,10 +712,16 @@ class GlobalSearchView(APIView):
         ]
 
         # 2. Knowledge Items (Papers / Patents)
-        items = KnowledgeItem.objects.filter(
-            Q(project__owner=user) | Q(project__owner__is_staff=True),
-            Q(title__icontains=query) | Q(abstract__icontains=query) | Q(authors__icontains=query)
-        ).select_related('project')[:8]
+        if is_admin:
+            items_qs = KnowledgeItem.objects.filter(
+                Q(title__icontains=query) | Q(abstract__icontains=query) | Q(authors__icontains=query)
+            ).select_related('project')
+        else:
+            items_qs = KnowledgeItem.objects.filter(
+                Q(project__owner=user),
+                Q(title__icontains=query) | Q(abstract__icontains=query) | Q(authors__icontains=query)
+            ).select_related('project')
+        items = items_qs[:8]
         lit_data = [
             {
                 "id": str(it.id),
@@ -715,19 +729,25 @@ class GlobalSearchView(APIView):
                 "item_type": it.item_type,
                 "project_id": str(it.project.id),
                 "project_title": it.project.title,
-                "year": it.publication_year,
-                "source": it.source,
-                "url": it.url,
+                "year": it.published_date,
+                "source": it.source_url,
+                "url": it.source_url,
             }
             for it in items
         ]
 
         # 3. Research Gaps
         from gaps.models import ResearchGap
-        gaps = ResearchGap.objects.filter(
-            Q(project__owner=user) | Q(project__owner__is_staff=True),
-            Q(gap_title__icontains=query) | Q(description__icontains=query) | Q(suggested_direction__icontains=query)
-        ).select_related('project')[:6]
+        if is_admin:
+            gaps_qs = ResearchGap.objects.filter(
+                Q(gap_title__icontains=query) | Q(description__icontains=query) | Q(suggested_direction__icontains=query)
+            ).select_related('project')
+        else:
+            gaps_qs = ResearchGap.objects.filter(
+                Q(project__owner=user),
+                Q(gap_title__icontains=query) | Q(description__icontains=query) | Q(suggested_direction__icontains=query)
+            ).select_related('project')
+        gaps = gaps_qs[:6]
         gaps_data = [
             {
                 "id": str(g.id),
@@ -743,10 +763,16 @@ class GlobalSearchView(APIView):
 
         # 4. Hypotheses
         from hypotheses.models import Hypothesis
-        hypos = Hypothesis.objects.filter(
-            Q(project__owner=user) | Q(project__owner__is_staff=True),
-            Q(hypothesis_text__icontains=query) | Q(rationale__icontains=query)
-        ).select_related('project')[:6]
+        if is_admin:
+            hypos_qs = Hypothesis.objects.filter(
+                Q(hypothesis_text__icontains=query) | Q(rationale__icontains=query)
+            ).select_related('project')
+        else:
+            hypos_qs = Hypothesis.objects.filter(
+                Q(project__owner=user),
+                Q(hypothesis_text__icontains=query) | Q(rationale__icontains=query)
+            ).select_related('project')
+        hypos = hypos_qs[:6]
         hypos_data = [
             {
                 "id": str(h.id),
@@ -762,10 +788,16 @@ class GlobalSearchView(APIView):
 
         # 5. Experiments
         from experiments.models import ExperimentDesign
-        exps = ExperimentDesign.objects.filter(
-            Q(hypothesis__project__owner=user) | Q(hypothesis__project__owner__is_staff=True),
-            Q(methodology__icontains=query) | Q(expected_outcomes__icontains=query)
-        ).select_related('hypothesis__project')[:5]
+        if is_admin:
+            exps_qs = ExperimentDesign.objects.filter(
+                Q(methodology__icontains=query) | Q(expected_outcomes__icontains=query)
+            ).select_related('hypothesis__project')
+        else:
+            exps_qs = ExperimentDesign.objects.filter(
+                Q(hypothesis__project__owner=user),
+                Q(methodology__icontains=query) | Q(expected_outcomes__icontains=query)
+            ).select_related('hypothesis__project')
+        exps = exps_qs[:5]
         exps_data = [
             {
                 "id": str(e.id),
@@ -831,13 +863,18 @@ class NotificationsView(APIView):
         user = request.user
         from .models import AgentActivityEvent, TaskLog
 
-        agent_events = AgentActivityEvent.objects.filter(
-            Q(project__owner=user) | Q(project__owner__is_staff=True)
-        ).select_related('project').order_by('-created_at')[:15]
+        is_admin = user.is_staff or user.is_superuser
 
-        task_logs = TaskLog.objects.filter(
-            Q(project__owner=user) | Q(project__isnull=True)
-        ).select_related('project').order_by('-started_at')[:10]
+        if is_admin:
+            agent_events = AgentActivityEvent.objects.all().select_related('project').order_by('-created_at')[:15]
+            task_logs = TaskLog.objects.all().select_related('project').order_by('-started_at')[:10]
+        else:
+            agent_events = AgentActivityEvent.objects.filter(
+                project__owner=user
+            ).select_related('project').order_by('-created_at')[:15]
+            task_logs = TaskLog.objects.filter(
+                project__owner=user
+            ).select_related('project').order_by('-started_at')[:10]
 
         notifications = []
 
@@ -918,9 +955,10 @@ class ChatbotAPIView(APIView):
         if project_id:
             from .models import Project
             try:
-                project = Project.objects.filter(
-                    Q(id=project_id) & (Q(owner=user) | Q(owner__is_staff=True))
-                ).first()
+                if user.is_staff or user.is_superuser:
+                    project = Project.objects.filter(id=project_id).first()
+                else:
+                    project = Project.objects.filter(id=project_id, owner=user).first()
             except Exception:
                 project = None
 
@@ -1572,3 +1610,90 @@ class DatabaseBackupDeleteView(APIView):
 
 
 
+
+
+class StartupPlanViewSet(viewsets.ModelViewSet):
+    """
+    CRUD ViewSet for DeepTech Startup & Commercialization Plans.
+    Enforces strict user isolation: regular users only see/manage their own plans,
+    while administrators maintain global oversight.
+    """
+    from .models import StartupPlan
+    from .serializers import StartupPlanSerializer
+    from .startup_service import generate_startup_plan
+
+    serializer_class = StartupPlanSerializer
+    permission_classes = [permissions.IsAuthenticated, IsOwnerOrAdmin]
+
+    def get_queryset(self):
+        from .models import StartupPlan
+        user = self.request.user
+        if not user.is_authenticated:
+            return StartupPlan.objects.none()
+        if user.is_staff or user.is_superuser:
+            return StartupPlan.objects.all().select_related('owner', 'project')
+        return StartupPlan.objects.filter(owner=user).select_related('owner', 'project')
+
+    def perform_create(self, serializer):
+        serializer.save(owner=self.request.user)
+
+    @action(detail=False, methods=['post'], url_path='generate', permission_classes=[permissions.AllowAny])
+    def generate_plan(self, request):
+        """
+        Instant DeepTech Startup Commercialization Plan Generator.
+        Accepts: idea_title, idea_description, target_industry, project_id, save_plan (optional)
+        """
+        from .startup_service import generate_startup_plan
+        from .models import StartupPlan, Project
+
+        data = request.data or {}
+        idea_title = data.get('idea_title', '').strip()
+        idea_description = data.get('idea_description', '').strip()
+        target_industry = data.get('target_industry', '').strip() or None
+        project_id = data.get('project_id')
+        save_plan = data.get('save_plan', True)
+
+        if not idea_title:
+            return Response(
+                {"error": "Please provide an idea title or research invention name."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        try:
+            plan_result = generate_startup_plan(
+                idea_title=idea_title,
+                idea_description=idea_description,
+                target_industry=target_industry,
+                project_id=project_id
+            )
+
+            # If user is authenticated and save_plan is requested, persist in DB
+            if save_plan and request.user and request.user.is_authenticated:
+                project_obj = None
+                if project_id:
+                    try:
+                        project_obj = Project.objects.get(id=project_id)
+                    except Exception:
+                        pass
+
+                saved_instance = StartupPlan.objects.create(
+                    owner=request.user,
+                    project=project_obj,
+                    idea_title=idea_title,
+                    idea_description=idea_description,
+                    startup_name=plan_result.get('startup_name', 'DeepTech Venture'),
+                    tagline=plan_result.get('tagline', ''),
+                    target_industry=plan_result.get('target_industry', ''),
+                    plan_data=plan_result
+                )
+                plan_result['id'] = str(saved_instance.id)
+
+            return Response(plan_result, status=status.HTTP_200_OK)
+
+        except Exception as e:
+            import traceback
+            traceback.print_exc()
+            return Response(
+                {"error": f"Startup Plan generation failed: {str(e)}"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )

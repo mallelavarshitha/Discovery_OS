@@ -1,6 +1,7 @@
 from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
+from projects.permissions import IsOwnerOrAdmin
 from .models import Hypothesis
 from .serializers import HypothesisSerializer
 from .services import refine_hypothesis
@@ -8,13 +9,18 @@ from .services import refine_hypothesis
 
 class HypothesisViewSet(viewsets.ModelViewSet):
     serializer_class = HypothesisSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, IsOwnerOrAdmin]
 
     def get_queryset(self):
         user = self.request.user
+        project_id = self.request.query_params.get('project') or self.request.query_params.get('project_id')
         if user.is_staff or user.is_superuser:
-            return Hypothesis.objects.all()
-        return Hypothesis.objects.filter(project__owner=user)
+            qs = Hypothesis.objects.all()
+        else:
+            qs = Hypothesis.objects.filter(project__owner=user)
+        if project_id:
+            qs = qs.filter(project_id=project_id)
+        return qs
 
     @action(detail=True, methods=['post'], url_path='toggle-selection')
     def toggle_selection(self, request, pk=None):

@@ -80,3 +80,26 @@ class ProjectFeedbackSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['id', 'user', 'created_at', 'updated_at']
 
+
+
+class StartupPlanSerializer(serializers.ModelSerializer):
+    owner_username = serializers.ReadOnlyField(source='owner.username')
+
+    class Meta:
+        from .models import StartupPlan
+        model = StartupPlan
+        fields = [
+            'id',
+            'owner',
+            'owner_username',
+            'project',
+            'idea_title',
+            'idea_description',
+            'startup_name',
+            'tagline',
+            'target_industry',
+            'plan_data',
+            'created_at',
+            'updated_at',
+        ]
+        read_only_fields = ['id', 'owner', 'created_at', 'updated_at']

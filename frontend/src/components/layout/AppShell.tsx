@@ -23,6 +23,7 @@ import {
   ShieldCheck,
   User,
   Award,
+  Rocket,
   Bot,
 } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
@@ -75,9 +76,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       icon: <TestTube2 className="w-5 h-5" />,
     },
     {
-      label: "Patents",
+      label: "Patent Radar",
+      badge: "CHECKER",
       href: "/dashboard/patents",
       icon: <FileText className="w-5 h-5" />,
+    },
+    {
+      label: "Startup Builder",
+      badge: "NEW",
+      href: "/dashboard/startup",
+      icon: <Rocket className="w-5 h-5" />,
     },
     {
       label: "Grant Proposals",

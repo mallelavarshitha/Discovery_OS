@@ -69,7 +69,7 @@ export default function NewIdeaPage() {
             <Badge variant="primary" size="sm" dot>Stage 1: Idea Generation</Badge>
           </div>
           <p className="text-xs sm:text-sm text-[#6B7280]">
-            Submit your research concept across any academic, technical, or business discipline to initiate the 7-stage DiscoveryOS autonomous workflow.
+            Define your research concept and launch the discovery pipeline.
           </p>
         </div>
       </div>
@@ -82,7 +82,7 @@ export default function NewIdeaPage() {
             <span>Idea Specification & Core Hypothesis</span>
           </CardTitle>
           <CardDescription className="text-[#6B7280]">
-            Select your research discipline mode and summarize the underlying problem, mechanism, or intervention.
+            Select a discipline and outline the core problem and proposed solution.
           </CardDescription>
         </CardHeader>
 
@@ -133,7 +133,7 @@ export default function NewIdeaPage() {
               <div className="flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-[#4C1D95]" />
                 <p className="text-xs text-[#6B7280]">
-                  Sets workflow stage to <strong className="text-[#4C1D95] font-mono">IDEA_GENERATION</strong>
+                  Initializes project at Stage 1 (Idea Generation)
                 </p>
               </div>
 

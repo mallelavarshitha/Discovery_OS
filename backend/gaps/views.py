@@ -1,6 +1,7 @@
 from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
+from projects.permissions import IsOwnerOrAdmin
 from .models import ResearchGap
 from .serializers import ResearchGapSerializer
 from .services import refine_research_gap
@@ -11,7 +12,7 @@ class ResearchGapViewSet(viewsets.ModelViewSet):
     API endpoint for listing, editing (PATCH/PUT), deleting, and AI-refining research gaps.
     """
     serializer_class = ResearchGapSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, IsOwnerOrAdmin]
 
     def get_queryset(self):
         project_id = self.request.query_params.get('project')

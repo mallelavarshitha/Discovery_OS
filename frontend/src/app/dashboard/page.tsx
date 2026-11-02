@@ -16,6 +16,8 @@ import {
   RefreshCw,
   FolderOpen,
   SlidersHorizontal,
+  FileText,
+  Rocket,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/Card";
@@ -125,6 +127,15 @@ export default function DashboardPage() {
               Knowledge Base
             </Button>
           </Link>
+          <Link href="/dashboard/patents">
+            <Button
+              variant="secondary"
+              size="sm"
+              leftIcon={<FileText className="w-4 h-4" />}
+            >
+              Patent Radar
+            </Button>
+          </Link>
         </div>
       </div>
 
@@ -192,6 +203,7 @@ export default function DashboardPage() {
           </div>
         </Card>
       </div>
+
 
       {/* Projects Section */}
       <div className="space-y-4">
@@ -273,7 +285,7 @@ export default function DashboardPage() {
               </h3>
               <p className="text-xs text-[#6B7280] leading-relaxed">
                 {selectedDiscipline === "ALL"
-                  ? "Formulate your first research idea in any discipline to initiate the 7-stage autonomous synthesis pipeline."
+                  ? "Create your first research idea to launch the automated discovery workflow."
                   : `Start a new initiative under ${DISCIPLINE_PRESETS[selectedDiscipline as DisciplineId]?.name || "this discipline"}.`}
               </p>
               <Link href="/dashboard/ideas">

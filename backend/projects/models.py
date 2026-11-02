@@ -378,3 +378,34 @@ class ProjectFeedback(models.Model):
         return f"Feedback for {self.project.title[:30]} by {self.user.username} ({self.overall_rating}★)"
 
 
+
+
+class StartupPlan(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name='startup_plans')
+    project = models.ForeignKey(
+        Project,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='startup_plans',
+        help_text="Optional parent DiscoveryOS research project"
+    )
+    idea_title = models.CharField(max_length=255)
+    idea_description = models.TextField(blank=True, default='')
+    startup_name = models.CharField(max_length=255)
+    tagline = models.CharField(max_length=255, blank=True, default='')
+    target_industry = models.CharField(max_length=255, blank=True, default='')
+    plan_data = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['owner']),
+            models.Index(fields=['created_at']),
+        ]
+
+    def __str__(self):
+        return f"{self.startup_name} ({self.idea_title[:30]})"

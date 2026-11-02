@@ -2,6 +2,7 @@ from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 from .views import (
     ProjectViewSet,
+    StartupPlanViewSet,
     DatabaseBackupView,
     DatabaseBackupDownloadView,
     DatabaseBackupDeleteView,
@@ -10,6 +11,7 @@ from .views import (
 app_name = 'projects'
 
 router = DefaultRouter()
+router.register(r'startup-plans', StartupPlanViewSet, basename='startup-plan')
 router.register(r'', ProjectViewSet, basename='project')
 
 urlpatterns = [
