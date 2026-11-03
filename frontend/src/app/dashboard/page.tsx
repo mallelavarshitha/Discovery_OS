@@ -18,6 +18,8 @@ import {
   SlidersHorizontal,
   FileText,
   Rocket,
+  Trash2,
+  AlertCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/Card";
@@ -56,6 +58,25 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selectedDiscipline, setSelectedDiscipline] = useState<string>("ALL");
+  const [projectToDelete, setProjectToDelete] = useState<ProjectItem | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const handleDeleteProject = async () => {
+    if (!projectToDelete) return;
+    setDeleting(true);
+    try {
+      await fetchApi(`/api/projects/${projectToDelete.id}/`, {
+        method: "DELETE",
+      });
+      setProjects((prev) => prev.filter((p) => p.id !== projectToDelete.id));
+      setProjectToDelete(null);
+    } catch (err: any) {
+      console.error("Failed to delete project:", err);
+      alert(err?.detail || "Failed to delete project workspace.");
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const loadProjects = useCallback(async () => {
     setLoading(true);
@@ -315,12 +336,26 @@ export default function DashboardPage() {
                     className="p-5 h-full flex flex-col justify-between bg-[#FFFFFF] border-[#EDE9FE] group-hover:border-[#DDD6FE]"
                   >
                     <div className="space-y-3">
-                      {/* Top Badges */}
+                      {/* Top Badges & Direct Delete */}
                       <div className="flex flex-wrap items-center justify-between gap-1.5">
                         <DisciplineBadge discipline={proj.discipline} size="sm" />
-                        <span className="text-[11px] font-mono text-[#4C1D95] font-semibold">
-                          Stage {stepNumber} ({progressPct}%)
-                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[11px] font-mono text-[#4C1D95] font-semibold">
+                            Stage {stepNumber} ({progressPct}%)
+                          </span>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              setProjectToDelete(proj);
+                            }}
+                            title="Delete Workspace"
+                            className="p-1 rounded-lg text-[#94A3B8] hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </div>
 
                       {/* Project Title */}
@@ -353,6 +388,51 @@ export default function DashboardPage() {
           </div>
         )}
       </div>
+      {/* Delete Confirmation Modal */}
+      {projectToDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 animate-fade-in">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#EDE9FE] space-y-4 animate-scale-up">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center flex-shrink-0">
+                <Trash2 className="w-5 h-5" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="text-base font-bold text-[#0F172A]">
+                  Delete Project Workspace?
+                </h3>
+                <p className="text-xs text-[#64748B] leading-relaxed">
+                  Are you sure you want to permanently delete <strong className="text-[#0F172A]">{projectToDelete.title}</strong>? All associated literature papers, research gaps, hypotheses, simulation protocols, patent checks, and startup roadmaps will be removed.
+                </p>
+              </div>
+            </div>
+
+            <div className="p-3 bg-rose-50 rounded-xl border border-rose-200 text-xs text-rose-700 flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 flex-shrink-0 text-rose-600" />
+              <span>This action cannot be undone.</span>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={deleting}
+                onClick={() => setProjectToDelete(null)}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="danger"
+                size="sm"
+                isLoading={deleting}
+                onClick={handleDeleteProject}
+                leftIcon={<Trash2 className="w-3.5 h-3.5" />}
+              >
+                {deleting ? "Deleting..." : "Delete Permanently"}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

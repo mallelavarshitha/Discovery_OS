@@ -26,6 +26,8 @@ import {
   Award,
   ShieldCheck,
   Zap,
+  Trash2,
+  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/Card";
@@ -114,6 +116,8 @@ export default function ProjectDetailPage() {
   const [loading, setLoading] = useState(true);
   const [advancing, setAdvancing] = useState(false);
   const [downloadingReport, setDownloadingReport] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
   const [selectedStageTab, setSelectedStageTab] = useState<string | null>(null);
 
@@ -186,6 +190,22 @@ export default function ProjectDetailPage() {
       alert("Failed to download PDF report. Please try again.");
     } finally {
       setDownloadingReport(false);
+    }
+  };
+
+  const handleDeleteProject = async () => {
+    if (!projectId) return;
+    setDeleting(true);
+    try {
+      await fetchApi(`/api/projects/${projectId}/`, {
+        method: "DELETE",
+      });
+      router.push("/dashboard/projects");
+    } catch (err: any) {
+      console.error("Failed to delete project:", err);
+      alert(err?.detail || "Failed to delete project workspace.");
+      setDeleting(false);
+      setShowDeleteModal(false);
     }
   };
 
@@ -303,6 +323,16 @@ export default function ProjectDetailPage() {
               Advance Stage
             </Button>
           )}
+
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => setShowDeleteModal(true)}
+            leftIcon={<Trash2 className="w-3.5 h-3.5 text-rose-600" />}
+            className="border-rose-200 text-rose-700 hover:bg-rose-50 hover:border-rose-300"
+          >
+            Delete Workspace
+          </Button>
         </div>
       </div>
 
@@ -492,6 +522,52 @@ export default function ProjectDetailPage() {
           </div>
         )}
       </div>
+
+      {/* Delete Confirmation Modal */}
+      {showDeleteModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 animate-fade-in">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#EDE9FE] space-y-4 animate-scale-up">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center flex-shrink-0">
+                <Trash2 className="w-5 h-5" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="text-base font-bold text-[#0F172A]">
+                  Delete Project Workspace?
+                </h3>
+                <p className="text-xs text-[#64748B] leading-relaxed">
+                  Are you sure you want to permanently delete <strong className="text-[#0F172A]">{project.title}</strong>? All associated research gaps, hypotheses, simulation protocols, patent checks, and startup roadmaps will be permanently removed.
+                </p>
+              </div>
+            </div>
+
+            <div className="p-3 bg-rose-50 rounded-xl border border-rose-200 text-xs text-rose-700 flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 flex-shrink-0 text-rose-600" />
+              <span>This action is permanent and cannot be undone.</span>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={deleting}
+                onClick={() => setShowDeleteModal(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="danger"
+                size="sm"
+                isLoading={deleting}
+                onClick={handleDeleteProject}
+                leftIcon={<Trash2 className="w-3.5 h-3.5" />}
+              >
+                {deleting ? "Deleting Workspace..." : "Delete Permanently"}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
