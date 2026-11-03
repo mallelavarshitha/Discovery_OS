@@ -15,6 +15,7 @@ import {
   FileText,
   DollarSign,
   TrendingUp,
+  Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -41,6 +42,7 @@ export default function StartupStudioPage() {
   const [loadingSaved, setLoadingSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [activePlan, setActivePlan] = useState<StartupPlanData | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   // Load existing projects for auto-fill
   const loadProjects = useCallback(async () => {
@@ -68,6 +70,28 @@ export default function StartupStudioPage() {
       setLoadingSaved(false);
     }
   }, []);
+
+  const handleDeletePlan = async (e: React.MouseEvent, planId: string, name: string) => {
+    e.stopPropagation();
+    if (!confirm(`Are you sure you want to delete the venture blueprint for "${name}"?`)) {
+      return;
+    }
+    setDeletingId(planId);
+    try {
+      await fetchApi(`/api/projects/startup-plans/${planId}/`, {
+        method: "DELETE",
+      });
+      setSavedPlans((prev) => prev.filter((p) => p.id !== planId));
+      if (activePlan?.startup_name === name) {
+        setActivePlan(null);
+      }
+    } catch (err) {
+      console.error("Failed to delete startup plan", err);
+      alert("Could not delete startup plan. Please try again.");
+    } finally {
+      setDeletingId(null);
+    }
+  };
 
   useEffect(() => {
     loadProjects();
@@ -308,9 +332,24 @@ export default function StartupStudioPage() {
                     <span className="text-2xs font-mono font-bold px-2 py-0.5 rounded-full bg-[#F5F3FF] text-[#4C1D95]">
                       {plan.target_industry || "DeepTech"}
                     </span>
-                    <span className="text-2xs font-mono text-[#64748B]">
-                      {new Date(plan.created_at).toLocaleDateString()}
-                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-2xs font-mono text-[#64748B]">
+                        {new Date(plan.created_at).toLocaleDateString()}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={(e) => handleDeletePlan(e, plan.id, plan.startup_name)}
+                        disabled={deletingId === plan.id}
+                        title="Delete blueprint"
+                        className="p-1 rounded-md text-[#94A3B8] hover:text-red-600 hover:bg-red-50 transition-colors"
+                      >
+                        {deletingId === plan.id ? (
+                          <RefreshCw className="w-3.5 h-3.5 animate-spin text-red-600" />
+                        ) : (
+                          <Trash2 className="w-3.5 h-3.5" />
+                        )}
+                      </button>
+                    </div>
                   </div>
 
                   <h4 className="font-bold text-sm text-[#0F172A] hover:text-[#4C1D95] transition-colors">
