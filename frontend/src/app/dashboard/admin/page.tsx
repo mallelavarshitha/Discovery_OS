@@ -50,7 +50,7 @@ import { Card, CardHeader, CardContent } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { useAuth, User } from "@/contexts/AuthContext";
-import { fetchApi } from "@/lib/api";
+import { fetchApi, API_BASE_URL } from "@/lib/api";
 
 interface AdminStats {
   telemetry: {
@@ -569,7 +569,7 @@ export default function AdminDashboardPage() {
             Refresh Telemetry
           </Button>
           <a
-            href="http://127.0.0.1:8000/admin/"
+            href={`${API_BASE_URL}/admin/`}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#334155] hover:text-[#0F172A] text-xs font-semibold border border-[#CBD5E1] transition-colors shadow-sm"

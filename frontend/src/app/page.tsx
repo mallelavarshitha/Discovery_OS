@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { useAuth } from "@/contexts/AuthContext";
+import { API_BASE_URL } from "@/lib/api";
 
 export default function LandingPage() {
   const { isAuthenticated } = useAuth();
@@ -29,7 +30,7 @@ export default function LandingPage() {
     setHealthStatus("checking");
     const startTime = performance.now();
     try {
-      const res = await fetch("http://127.0.0.1:8000/api/health/", {
+      const res = await fetch(`${API_BASE_URL}/api/health/`, {
         cache: "no-store",
         headers: { Accept: "application/json" },
       });
