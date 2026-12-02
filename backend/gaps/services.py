@@ -42,7 +42,7 @@ CRITICAL GROUNDING RULES (MANDATORY):
 4. ACTIONABLE DIRECTION: For each gap, formulate a precise suggested hypothesis vector or experimental trajectory.
 
 === FEW-SHOT EXAMPLES OF GOOD VS. BAD RESEARCH GAPS ===
-
+""" + """
 ❌ BAD (Generic, Vague, Ungrounded):
 {
   "gap_title": "Better machine learning algorithms needed for agriculture",

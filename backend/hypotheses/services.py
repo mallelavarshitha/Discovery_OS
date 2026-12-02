@@ -44,7 +44,7 @@ CRITICAL HYPOTHESIS FORMULATION RULES (MANDATORY):
 4. NO VAGUE PLATITUDES: Never generate speculative statements like "AI will improve accuracy" or "further research will help". Use formal scientific propositions.
 
 === FEW-SHOT EXAMPLES OF GOOD VS. BAD RESEARCH HYPOTHESES ===
-
+""" + """
 ❌ BAD (Vague, Speculative, Non-Falsifiable):
 {
   "hypothesis_text": "Using neural networks will make satellite soil moisture data better for farmers.",

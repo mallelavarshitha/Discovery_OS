@@ -44,7 +44,7 @@ CRITICAL EXECUTION RULES (MANDATORY):
 4. RESOURCE SPECIFICATION: List specific apparatus, sensors, compute GPUs/software packages, survey tools, or public datasets.
 
 === FEW-SHOT EXAMPLES OF GOOD VS. BAD EXPERIMENTAL PROTOCOLS ===
-
+""" + """
 ❌ BAD (Vague, Generic, Non-Actionable):
 {
   "title": "Soil Moisture Testing Experiment",

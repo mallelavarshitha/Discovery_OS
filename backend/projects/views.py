@@ -9,7 +9,7 @@ from .serializers import ProjectSerializer
 from knowledge.models import KnowledgeItem
 from knowledge.serializers import KnowledgeItemSerializer
 from knowledge.tasks import dispatch_knowledge_collection
-from .permissions import IsOwnerOrAdmin
+from .permissions import IsOwnerOrAdmin, IsAdminOrStaff
 
 
 class ProjectViewSet(viewsets.ModelViewSet):
@@ -1250,7 +1250,7 @@ class DatabaseBackupView(APIView):
     API endpoint for listing and creating full database snapshots (SQLite .sqlite3)
     or structured JSON data dumps (.json) with SHA-256 verification and records breakdown.
     """
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [IsAdminOrStaff]
 
     def get(self, request):
         import os
@@ -1561,7 +1561,7 @@ class DatabaseBackupDownloadView(APIView):
     """
     Downloads a specific backup file by ID.
     """
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [IsAdminOrStaff]
 
     def get(self, request, backup_id):
         import os
@@ -1587,7 +1587,7 @@ class DatabaseBackupDeleteView(APIView):
     """
     Safely deletes a backup record and its physical file from disk.
     """
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [IsAdminOrStaff]
 
     def delete(self, request, backup_id):
         import os
@@ -1637,12 +1637,13 @@ class StartupPlanViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         serializer.save(owner=self.request.user)
 
-    @action(detail=False, methods=['post'], url_path='generate', permission_classes=[permissions.AllowAny])
+    @action(detail=False, methods=['post'], url_path='generate', permission_classes=[permissions.IsAuthenticated])
     def generate_plan(self, request):
         """
         Instant DeepTech Startup Commercialization Plan Generator.
         Accepts: idea_title, idea_description, target_industry, project_id, save_plan (optional)
         """
+        from django.core.exceptions import ValidationError
         from .startup_service import generate_startup_plan
         from .models import StartupPlan, Project
 
@@ -1659,23 +1660,40 @@ class StartupPlanViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
+        project_obj = None
+        if project_id:
+            try:
+                user = request.user
+                if user.is_staff or user.is_superuser:
+                    project_qs = Project.objects.filter(id=project_id)
+                else:
+                    project_qs = Project.objects.filter(
+                        Q(owner=user) |
+                        Q(group__memberships__user=user, group__memberships__status='ACTIVE'),
+                        id=project_id,
+                    ).distinct()
+                project_obj = project_qs.first()
+            except (ValueError, ValidationError):
+                return Response(
+                    {"error": "Invalid project_id format."},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+            if not project_obj:
+                return Response(
+                    {"error": "Project not found or access denied."},
+                    status=status.HTTP_403_FORBIDDEN
+                )
+
         try:
             plan_result = generate_startup_plan(
                 idea_title=idea_title,
                 idea_description=idea_description,
                 target_industry=target_industry,
-                project_id=project_id
+                project_id=str(project_obj.id) if project_obj else None
             )
 
-            # If user is authenticated and save_plan is requested, persist in DB
-            if save_plan and request.user and request.user.is_authenticated:
-                project_obj = None
-                if project_id:
-                    try:
-                        project_obj = Project.objects.get(id=project_id)
-                    except Exception:
-                        pass
-
+            # If save_plan is requested, persist in DB under authenticated owner
+            if save_plan:
                 saved_instance = StartupPlan.objects.create(
                     owner=request.user,
                     project=project_obj,

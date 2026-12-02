@@ -28,3 +28,13 @@ class IsOwnerOrAdmin(permissions.BasePermission):
             return obj.hypothesis.project.owner == user
 
         return False
+
+
+class IsAdminOrStaff(permissions.BasePermission):
+    """Restricts access strictly to authenticated staff or superuser accounts."""
+    def has_permission(self, request, view):
+        return bool(
+            request.user
+            and request.user.is_authenticated
+            and (request.user.is_staff or request.user.is_superuser)
+        )
